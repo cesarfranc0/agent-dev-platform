@@ -2,14 +2,15 @@
 
 This is a record of what actually happened on the Agent-First Developer Platform. Plans live in [`docs/planning/`](docs/planning/) and decisions live in [`docs/adr/`](docs/adr/). This file and [`docs/lifecycle/`](docs/lifecycle/) describe only what actually happened.
 
-| Stage | Feature file                                                          | Dates      | Status | Summary                                                                                    |
-| ----- | --------------------------------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------ |
-| 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md) | 2026-12-06 | done   | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing |
+| Stage | Feature file                                                            | Dates        | Status      | Summary                                                                                    |
+| ----- | ----------------------------------------------------------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------ |
+| 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06   | done        | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing |
+| 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → | in progress | F0.1 scaffold, toolchain, logger and CI done                                               |
 
 ## Current state
 
-- The plan is approved. No code exists yet.
-- Next: F0.1, the repository scaffold (the first M1 subtask).
+- F0.1 is done: the workspace, toolchain, logger and CI are in place, and CI passes on the private GitHub repo.
+- Next: F0.2, contracts and the structured error model.
 
 ## Key decisions
 
