@@ -33,6 +33,8 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - The platform repo is private (my choice).
 - **Learned:** the draft notes claimed TypeScript project references would stop packages from importing undeclared dependencies. They don't. I corrected the notes, and a boundary-check test is planned for F0.2.
 
+- **Branch protection not enabled:** GitHub refused it with HTTP 403 ("Upgrade to GitHub Pro or make this repository public"). The free plan doesn't offer branch protection on private repos. This also affects the private demo repo, where branch protection is layer 3 of the defenses in PLAN §H. Decision pending.
+
 ## Next step
 
-Turn on branch protection for `main`. Then F0.2, contracts and the structured error model.
+Decide how to handle branch protection (GitHub Pro, a public repo, or accept the gap and document it). Then F0.2, contracts and the structured error model.
