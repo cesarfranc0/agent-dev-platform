@@ -1,0 +1,26 @@
+{
+  // One config for the whole repo: type-check only (no emit).
+  // Node 26 runs .ts files directly by stripping types, so we never compile to JS.
+  "compilerOptions": {
+    "target": "es2025",
+    "lib": ["es2025"],
+    "module": "nodenext",
+    "types": ["node"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // Required so Node's type stripping can run our files as-is:
+    // only syntax that can be erased (no enums, namespaces, parameter properties),
+    // explicit `import type`, and `.ts` extensions in relative imports.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    "skipLibCheck": true
+  },
+  "include": ["packages/*/src/**/*.ts", "apps/*/src/**/*.ts", "*.ts"]
+}
