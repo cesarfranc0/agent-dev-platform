@@ -6,7 +6,10 @@ import { defineConfig } from 'vitest/config';
 //   *.contract.test.ts     schema/contract stability (from F0.2)
 //   *.integration.test.ts  real Postgres / Docker (from F0.3)
 const projects = ['unit', 'contract', 'integration'].map((name) => ({
-  test: { name, include: [`{packages,apps}/*/src/**/*.${name}.test.ts`] },
+  test: {
+    name,
+    include: [`{packages,apps}/*/src/**/*.${name}.test.ts`, `test/**/*.${name}.test.ts`],
+  },
 }));
 
 export default defineConfig({

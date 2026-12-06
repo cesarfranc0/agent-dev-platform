@@ -39,6 +39,26 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `main` now requires a PR, the `verify` CI check on an up-to-date branch, and 0 approvals (a solo developer can't approve their own PR). Admins are included, and force-pushes and deletion are blocked.
 - **Open question for F0.4:** the demo repo will be private on the free plan, so it can't have branch protection. That removes layer 3 of the defenses in PLAN §H. Decide in F0.4: make it public, or document the gap in the threat model.
 
+### 2026-12-06 — F0.2a Error model and package boundaries (PR pending)
+
+- **Why split F0.2:** at 1–2 hours a week, F0.2 is three sessions: F0.2a (error model), F0.2b (tool schemas), F0.2c (JSON Schema snapshots and generated docs).
+- **Implemented:**
+  - `@adp/contracts`, whose only dependency is `zod` 4.6.7.
+  - `TOOL_NAMES` (19 v1 tools), so error suggestions can only name real tools. The type system enforces this.
+  - `ERROR_CATALOG`: 41 error codes in 10 categories. Each code has its retryability, a details schema, a message built from the details, default next actions, and an example.
+  - `toolError()`, which takes category, retryability and message from the catalog, validates the details, and strips unknown keys.
+  - `test/boundaries.unit.test.ts`: every import must be declared, internal dependencies must follow `ALLOWED_INTERNAL`, and no relative import may leave its package.
+  - ADR 0001 (modular monolith) and ADR 0002 (Zod as the contract source).
+- **Tests added:**
+  - 186 unit tests, most generated per error code: the example matches its schema, the message is clean, there are at most 3 suggestions, and retryability matches the category. Also builder behavior and the boundary rules.
+  - 43 contract tests: every code builds a valid envelope, the envelope has exactly the documented fields, and codes are UPPER_SNAKE_CASE.
+- **Verified:** I deliberately broke the boundary rules (an undeclared `pino` import, and a relative import into `core`), and the boundary test reported both.
+- **Problems encountered:**
+  - The first `npm install -w @adp/contracts zod` linked the new workspace but didn't add the dependency. Running it a second time worked.
+  - I'd marked the "leaky details" test as a compile error (`@ts-expect-error`), but TypeScript doesn't flag extra keys on an object passed in a variable. That's exactly the case the runtime stripping exists for, so I removed the annotation and explained it in a comment.
+- **Decision:** while writing the catalog, I found that PLAN §I's `LIMIT` category mixed "wait and retry" with "narrow the request". "Too large" errors are now `VALIDATION`, and `LIMIT` means rate or quota limits only. Recorded in ADR 0002, and PLAN §I is updated.
+- **Learned:** a test only counts if it can fail. Breaking the rule on purpose is a cheap way to prove it.
+
 ## Next step
 
-F0.2, contracts and the structured error model.
+F0.2b: tool definitions and the input/output schemas for the M1 tools.
