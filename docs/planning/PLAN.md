@@ -669,12 +669,12 @@ Human operators use a separate auth path (Ph8 dashboard) with their own audit tr
 
 | Category                     | Retry same call?            | Typical agent move                                                    |
 | ---------------------------- | --------------------------- | --------------------------------------------------------------------- |
-| VALIDATION                   | No                          | Fix the arguments                                                     |
+| VALIDATION                   | No                          | Fix the arguments, or narrow a too-large request (ADR 0002)           |
 | UNAUTHENTICATED / PERMISSION | No                          | Stop; a human must grant access                                       |
 | NOT_FOUND                    | No                          | Discover (list/search)                                                |
 | CONFLICT                     | No                          | Re-read state, then decide (`FILE_CHANGED`, `BRANCH_MOVED`)           |
 | PRECONDITION                 | No                          | Call the missing prerequisite (`PLAN_REQUIRED` → `submit_plan`)       |
-| LIMIT                        | Yes, after `retry_after_ms` | Wait or narrow the request                                            |
+| LIMIT                        | Yes, after `retry_after_ms` | Wait (rate or quota limits only, ADR 0002)                            |
 | EXECUTION                    | Sometimes (code-specific)   | `COMMAND_TIMEOUT` → narrow scope; `COMMAND_CRASHED` → inspect         |
 | UPSTREAM                     | Yes, with backoff           | Retry with the same `idempotency_key`                                 |
 | INTERNAL                     | Yes, once                   | Then `finish_run(abandoned)`; it's a platform bug, reported to Sentry |

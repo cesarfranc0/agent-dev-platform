@@ -22,5 +22,5 @@
 
     "skipLibCheck": true
   },
-  "include": ["packages/*/src/**/*.ts", "apps/*/src/**/*.ts", "*.ts"]
+  "include": ["packages/*/src/**/*.ts", "apps/*/src/**/*.ts", "test/**/*.ts", "*.ts"]
 }
