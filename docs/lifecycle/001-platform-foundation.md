@@ -39,7 +39,7 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `main` now requires a PR, the `verify` CI check on an up-to-date branch, and 0 approvals (a solo developer can't approve their own PR). Admins are included, and force-pushes and deletion are blocked.
 - **Open question for F0.4:** the demo repo will be private on the free plan, so it can't have branch protection. That removes layer 3 of the defenses in PLAN §H. Decide in F0.4: make it public, or document the gap in the threat model.
 
-### 2026-12-06 — F0.2a Error model and package boundaries (PR pending)
+### 2026-12-06 — F0.2a Error model and package boundaries (PR #2)
 
 - **Why split F0.2:** at 1–2 hours a week, F0.2 is three sessions: F0.2a (error model), F0.2b (tool schemas), F0.2c (JSON Schema snapshots and generated docs).
 - **Implemented:**
@@ -59,6 +59,25 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
 - **Decision:** while writing the catalog, I found that PLAN §I's `LIMIT` category mixed "wait and retry" with "narrow the request". "Too large" errors are now `VALIDATION`, and `LIMIT` means rate or quota limits only. Recorded in ADR 0002, and PLAN §I is updated.
 - **Learned:** a test only counts if it can fail. Breaking the rule on purpose is a cheap way to prove it.
 
+### 2026-12-06 — F0.2b Tool definitions for the M1 tools (PR pending)
+
+- **Implemented:**
+  - The `ToolDefinition` type: name, version, description, input/output Zod schemas, required scopes, side effects, allowed run states, and tool-specific errors.
+  - Scopes, run states and side effects as shared constants.
+  - An `untrusted()` marker for text that comes from outside the platform.
+  - Definitions for 16 M1 tools, with descriptions written for a model to read. `run_linter`, `run_typecheck` and `run_verification` are explicitly deferred, and a test fails if that list changes silently.
+- **Tests added:**
+  - Contract tests apply 6 rules to every tool: semver version and bounded description; at least one scope; run-scoped exactly when it takes a `run_id`; an idempotency key when it changes GitHub; tool-specific errors only, with no duplicates; read-only scopes mean no side effects. There's also a registry test.
+  - Unit tests check defaults, range checks, idempotency key length, the reproduction-evidence union, and that a failing test run is a valid result.
+  - Totals for `verify`: 193 unit and 141 contract tests.
+- **Verified:** I broke two rules on purpose (removed `idempotency_key` from `create_commit`, and added `run_id` to `get_task`). The contract tests failed on exactly those two.
+- **Problems encountered:**
+  - My restore after the deliberate breakage used `git checkout`, which can't restore an untracked file. I restored `tools.ts` from a backup copy made beforehand and verified it. Lesson: for new files, back up before breaking things on purpose.
+- **Decisions:**
+  - Run states simplified to INVESTIGATING → PLANNED → IMPLEMENTING → PR_OPENED → COMPLETED / ABANDONED / FAILED. `VERIFYING` and `READY` were dropped, because whether code is verified depends on its exact tree hash, not on the run. PLAN §B is updated.
+  - The contracts package is now the authoritative tool registry. PLAN §G notes this.
+- **Learned:** writing descriptions for a model makes you decide behavior early. For example, "failing tests are a normal result" had to be stated in the `run_tests` description itself, not only in the docs.
+
 ## Next step
 
-F0.2b: tool definitions and the input/output schemas for the M1 tools.
+F0.2c: generated JSON Schemas with snapshot tests, and generated agent-facing docs.
