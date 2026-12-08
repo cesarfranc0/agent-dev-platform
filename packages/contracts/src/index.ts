@@ -27,6 +27,7 @@ export {
   RUN_STATES,
   SCOPES,
   SIDE_EFFECTS,
+  TASK_STATUSES,
   untrusted,
 } from './tool-definition.ts';
 export type {

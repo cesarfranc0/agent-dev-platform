@@ -4,6 +4,7 @@ import {
   ACTIVE_RUN_STATES,
   defineTool,
   SCOPES,
+  TASK_STATUSES,
   untrusted,
   type ToolDefinition,
 } from './tool-definition.ts';
@@ -47,7 +48,7 @@ const TreeHash = GitSha.describe(
 );
 const LongText = (max: number) => z.string().min(1).max(max);
 
-const TaskStatus = z.enum(['OPEN', 'IN_PROGRESS', 'DONE', 'CLOSED']);
+const TaskStatus = z.enum(TASK_STATUSES);
 const ActiveRunState = z.enum(ACTIVE_RUN_STATES);
 
 const activeStates = ACTIVE_RUN_STATES;

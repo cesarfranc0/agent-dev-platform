@@ -1,0 +1,20 @@
+# Local development and test database. Not used in production.
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # local-only credentials
+      POSTGRES_DB: adp_dev
+    ports:
+      - '127.0.0.1:5432:5432' # reachable from this machine only
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:

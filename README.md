@@ -11,19 +11,25 @@ You need Node.js 26 (the version is pinned in `.nvmrc`).
 ```sh
 nvm use          # switches to the Node version in .nvmrc
 npm ci           # installs exactly what package-lock.json lists
+npm run db:up    # starts Postgres in Docker (needs a container runtime, e.g. OrbStack)
 npm run verify   # typecheck → lint → format check → unit → contract → integration tests
 ```
+
+Copy `.env.example` to `.env` to run `npm run db:migrate` against the development database.
 
 `npm run verify` stops at the first failing step. CI runs the same command on every pull request.
 
 ## Layout
 
-| Path                | What lives there                                        |
-| ------------------- | ------------------------------------------------------- |
-| `packages/core`     | Pure domain logic and shared utilities (logger for now) |
-| `docs/planning`     | The approved plan and roadmap                           |
-| `docs/lifecycle`    | What actually happened, one file per feature            |
-| `.github/workflows` | CI                                                      |
+| Path                 | What lives there                                        |
+| -------------------- | ------------------------------------------------------- |
+| `packages/core`      | Pure domain logic and shared utilities (logger for now) |
+| `packages/contracts` | Agent-facing schemas: tools, errors, scopes, run states |
+| `packages/db`        | Postgres schema, migrations and test-database helpers   |
+| `docs/agent`         | Generated agent-facing docs (`npm run generate`)        |
+| `docs/planning`      | The approved plan and roadmap                           |
+| `docs/lifecycle`     | What actually happened, one file per feature            |
+| `.github/workflows`  | CI                                                      |
 
 More packages are added by the roadmap feature that first needs them.
 

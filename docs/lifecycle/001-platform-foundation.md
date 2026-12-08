@@ -78,7 +78,7 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - The contracts package is now the authoritative tool registry. PLAN §G notes this.
 - **Learned:** writing descriptions for a model makes you decide behavior early. For example, "failing tests are a normal result" had to be stated in the `run_tests` description itself, not only in the docs.
 
-### 2026-12-07 — F0.2c Generated JSON Schemas and agent docs (PR pending)
+### 2026-12-07 — F0.2c Generated JSON Schemas and agent docs (PR #4)
 
 - **Implemented:**
   - `packages/contracts/src/generate.ts`: pure renderers for `docs/agent/tools.json` (each tool's input/output as JSON Schema, inputs in "input" mode so fields with defaults aren't required), `docs/agent/tools.md` and `docs/agent/errors.md`.
@@ -107,6 +107,37 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `tools.md` lists top-level fields only; nested fields are in `tools.json`.
   - `run_linter`, `run_typecheck` and `run_verification` aren't defined yet.
 
+### 2026-12-07 — F0.3a Database foundation: identity, tasks and runs (PR pending)
+
+- **Why split F0.3:** F0.3a covers the infrastructure plus the identity, task and run tables. F0.3b covers the execution records, the append-only audit log and the ERD doc.
+- **Implemented:**
+  - Postgres 18.7 in `docker-compose.yml`, bound to `127.0.0.1`.
+  - `@adp/db` (Drizzle 0.45.4 and node-postgres) with 6 tables: `repositories`, `agents`, `agent_credentials`, `agent_grants`, `tasks`, `agent_runs`.
+  - The first migration, `0000_identity_tasks_runs.sql`.
+  - `loadDatabaseUrl()`, which fails fast with a clear message.
+  - Scripts: `npm run db:up`, `db:generate` and `db:migrate`.
+- **Design choices:**
+  - IDs are a type prefix plus a UUIDv7 from Postgres 18 (e.g. `run_0193…`), so they sort by time and a wrong ID type is easy to spot.
+  - Enumerations are text columns with CHECK constraints built from the same constants the contracts use.
+  - A partial unique index allows only one active run per task.
+  - There are no cascading deletes.
+  - Each test file gets its own database, copied from a migrated template.
+- **Tests added:**
+  - 11 integration tests: connection and Postgres version, ID format and ordering, duplicate issue, missing repository, invalid task status, one active run per task (and a new run allowed after the old one ends), invalid run state, unknown scope, duplicate grant.
+  - 5 unit tests for config validation and the Postgres error-code helper.
+  - Totals for `verify`: 201 unit, 147 contract and 11 integration tests.
+- **CI:** a Postgres service container, plus a step that fails when `schema.ts` changes without a migration.
+- **Verified:**
+  - I removed the one-active-run index from the migration, and exactly that test failed.
+  - With everything committed, I ran the drift check: it passed with no changes, and failed when I added a column without a migration.
+- **Problems encountered:**
+  - No container runtime was installed. Chose and installed OrbStack.
+  - npm 11 now blocks dependency install scripts by default (esbuild, fsevents). The tools work without them, so they stay blocked: fewer third-party scripts run.
+  - The Postgres-version test failed at first because `show server_version` returns a column named `server_version`, not `version`. It now compares `server_version_num`.
+  - My first drift-check demonstration was invalid. Git reported the whole migrations folder as untracked, which "fails" whether or not a migration was generated. I redid it after committing. Lesson: a negative check is only meaningful against the state CI will really see.
+  - `prettier --write .` had reformatted drizzle-kit's generated metadata. Generated migrations are now excluded from Prettier, like `docs/agent/`.
+- **Learned:** database constraints are the only rules simultaneous requests can't race past, so they complement code checks rather than duplicate them.
+
 ## Next step
 
-F0.3: database foundation (Postgres via docker compose, Drizzle schema, migrations, test helpers).
+F0.3b: execution-record tables, the append-only audit log, and the ERD doc.
