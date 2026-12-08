@@ -4,7 +4,8 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/coverage/', '**/dist/'] },
+  // evals/cases/*/oracle are demo-repo tests, linted when copied into a demo checkout.
+  { ignores: ['**/node_modules/', '**/coverage/', '**/dist/', 'evals/cases/'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {

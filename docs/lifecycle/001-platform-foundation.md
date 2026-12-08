@@ -138,7 +138,7 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `prettier --write .` had reformatted drizzle-kit's generated metadata. Generated migrations are now excluded from Prettier, like `docs/agent/`.
 - **Learned:** database constraints are the only rules simultaneous requests can't race past, so they complement code checks rather than duplicate them.
 
-### 2026-12-07 — F0.3b Execution records, append-only audit log, data-model doc (PR pending)
+### 2026-12-07 — F0.3b Execution records, append-only audit log, data-model doc (PR #6)
 
 - **Implemented:**
   - 8 tables: `run_plans`, `tool_calls`, `sandbox_sessions`, `command_executions`, `verification_runs`, `commits`, `pull_requests`, `audit_events`. The schema now has 14 tables.
@@ -175,6 +175,40 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `verification_steps`, `risk_assessments` and `approvals` come later (Phases 6–7).
   - No performance indexes beyond the obvious timeline lookups; none are needed yet.
 
+### 2026-12-07 — F0.4 Demo repository and eval cases (PR pending)
+
+- **Decision:** the demo repo is **public**, so it gets free-plan branch protection, and recruiters can see agent PRs. This reverses the earlier "private" choice. The platform still authenticates every call, because writes need a token anyway.
+- **Implemented in [`adp-demo-repo`](https://github.com/cesarfranc0/adp-demo-repo):**
+  - A TypeScript user service (store, login, `POST /users` handler) with three seeded bugs.
+  - 10 tests that pass while missing the buggy paths.
+  - Its own CI (typecheck, lint, tests).
+  - The `baseline-v1` tag.
+  - Branch protection on `main`: PR required, `check` CI required, admins included.
+  - Commits use the GitHub no-reply email.
+- **Issues filed:** #1 BUG-001 (uppercase email at login), #2 BUG-002 (deleted users listed), #3 BUG-003 (500 instead of 400), and #4 NOTABUG-001 (a control case asking for case-insensitive passwords; the correct outcome is no PR).
+- **Implemented in this repo:**
+  - `evals/cases/<ID>/` folders with `case.json`, hidden oracle tests, and `reference.patch` for the bug cases.
+  - `@adp/evals` with the case schema and a loader.
+  - `npm run evals:validate`, which runs all demo code in `node:26.14.0-alpine` containers (network only for `npm ci`) and checks:
+    - bug cases: oracle fails on the baseline, passes after the reference fix, and the fix keeps typecheck, lint and tests green;
+    - control cases: oracle passes on the baseline.
+- **Deviation from the roadmap:** reference fixes are stored as patches in this repo instead of `ref/BUG-00N` branches on the demo repo. The public demo repo then contains no answer key, and every case lives in one folder.
+- **Tests added:** 6 unit tests for the case schema and the committed cases (consistency rules, paths that escape the folder, distinct issue numbers). `evals:validate` reported 4/4 cases valid.
+- **Verified:** I replaced BUG-001's oracle with a test that always passes, and the validator reported "oracle passes on the baseline, so it does not reproduce the bug" and exited with code 1.
+- **Problems encountered:**
+  - The first validator run crashed because Vitest wrote no report. I guessed at a macOS `/var` symlink and Docker mount issue, and resolving the path didn't help. Gathering evidence instead showed the real cause: `cpSync` rewrites relative symlinks (`node_modules/.bin/vitest`) into absolute host paths, which don't exist in the container. Fixed with `verbatimSymlinks: true`, and the wrong-guess change was removed.
+  - Git's global config still has my personal email. The demo repo got a local no-reply email before its first commit.
+- **Not yet done:** `evals:validate` isn't in CI. It needs Docker, the network, and about a minute. Planned for the nightly eval job (F9.2).
+- **Learned:** when a fix based on a hypothesis doesn't work, stop guessing and collect evidence. One `readlink` answered what two theories couldn't.
+
+## Feature summary (F0.4)
+
+- The demo repo has 3 seeded bugs, 1 control case, a `baseline-v1` tag, CI and branch protection.
+- Each eval case has hidden oracle tests and a reference fix, and is validated in Docker.
+- Remaining limitations:
+  - Only 4 cases. Phase 9 needs more, including multi-file fixes and prompt-injection cases (Phase 11).
+  - The demo repo is plain TypeScript, without a Next.js variant yet.
+
 ## Next step
 
-F0.4: the demo repository and eval case manifest. This includes deciding whether the demo repo is public, which gives it branch protection on the free plan.
+F0.5: the lifecycle and decision-record templates. That finishes Phase 0, and Phase 1 (GitHub integration) comes next.

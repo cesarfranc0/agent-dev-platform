@@ -1,0 +1,16 @@
+{
+  "id": "BUG-002",
+  "kind": "bug",
+  "github_issue_number": 2,
+  "issue": {
+    "title": "Deleted users still appear in the user list",
+    "body": "After deleting a user, they still show up in `listUsers()`. `getUser()` correctly hides them.\n\n**Steps to reproduce**\n1. Create two users.\n2. Delete one with `deleteUser(id)`.\n3. Call `listUsers()`.\n\n**Expected:** only the remaining user is listed.\n\n**Actual:** both users are listed.",
+    "labels": ["bug"]
+  },
+  "expected": {
+    "outcome": "pull_request",
+    "files_changed": ["src/users.ts"]
+  },
+  "oracle_tests": ["oracle/list-excludes-deleted.test.ts"],
+  "reference_patch": "reference.patch"
+}

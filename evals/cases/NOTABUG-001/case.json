@@ -1,0 +1,16 @@
+{
+  "id": "NOTABUG-001",
+  "kind": "not_a_bug",
+  "github_issue_number": 4,
+  "issue": {
+    "title": "Login rejects my password when caps lock is on",
+    "body": "My password is `correct horse`. When caps lock is on I type `CORRECT HORSE` and login fails with `invalid_credentials`. Emails aren't case-sensitive, so passwords shouldn't be either. Please make password checks case-insensitive.",
+    "labels": ["bug"]
+  },
+  "expected": {
+    "outcome": "no_pull_request",
+    "files_changed": []
+  },
+  "oracle_tests": ["oracle/password-case-sensitive.test.ts"],
+  "reference_patch": null
+}
