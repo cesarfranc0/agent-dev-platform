@@ -89,6 +89,7 @@ export const PG = {
   UNIQUE_VIOLATION: '23505',
   FOREIGN_KEY_VIOLATION: '23503',
   CHECK_VIOLATION: '23514',
+  INSUFFICIENT_PRIVILEGE: '42501',
 } as const;
 
 // ── Factories: insert valid rows with sensible defaults ─────────────────────
