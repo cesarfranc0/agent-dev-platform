@@ -29,6 +29,10 @@ jobs:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
+        with:
+          # On a PR, HEAD is GitHub's merge commit; its first parent is the base
+          # branch, so depth 2 is enough to list exactly the files this PR changes.
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -37,3 +41,11 @@ jobs:
       - run: npm run verify
       - name: Migrations match the schema
         run: npx drizzle-kit generate && test -z "$(git status --porcelain packages/db/migrations)"
+      - name: Lifecycle reminder (warning only)
+        if: github.event_name == 'pull_request'
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if echo "$changed" | grep -qE '^(packages|apps|scripts)/' \
+            && ! echo "$changed" | grep -q '^docs/lifecycle/'; then
+            echo "::warning title=Lifecycle not updated::This PR changes code but not docs/lifecycle/. Add a subtask block (template: docs/lifecycle/_template.md)."
+          fi

@@ -2,17 +2,17 @@
 
 This is a record of what actually happened on the Agent-First Developer Platform. Plans live in [`docs/planning/`](docs/planning/) and decisions live in [`docs/adr/`](docs/adr/). This file and [`docs/lifecycle/`](docs/lifecycle/) describe only what actually happened.
 
-| Stage | Feature file                                                            | Dates        | Status      | Summary                                                                                                                                                                                       |
-| ----- | ----------------------------------------------------------------------- | ------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06   | done        | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing                                                                                                    |
-| 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → | in progress | F0.1 scaffold, toolchain, logger, CI; F0.2 contracts (errors, tools, generated agent docs); F0.3 Postgres schema (14 tables, append-only audit); F0.4 demo repo + 4 validated eval cases done |
+| Stage | Feature file                                                            | Dates                   | Status | Summary                                                                                                                                                               |
+| ----- | ----------------------------------------------------------------------- | ----------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06              | done   | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing                                                                            |
+| 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → 2026-12-07 | done   | Phase 0: scaffold and CI, contracts (16 tools, 41 errors), Postgres schema (14 tables, append-only audit), demo repo with 4 validated eval cases, lifecycle templates |
 
 ## Current state
 
-- F0.1 and F0.2 are done: the workspace, CI, logger, and the `@adp/contracts` package (error model, 16 tool definitions, generated agent docs in `docs/agent/`).
-- F0.3 is done: PostgreSQL 18 with 14 tables, migrations, per-test-file databases and an append-only audit log. See [data-model.md](docs/architecture/data-model.md).
-- F0.4 is done: the public [`adp-demo-repo`](https://github.com/cesarfranc0/adp-demo-repo) has 3 seeded bugs, 1 control case and branch protection. The eval cases are validated in Docker with `npm run evals:validate`.
-- Next: F0.5 (lifecycle templates), then Phase 1.
+- Phase 0 (platform foundation) is done: workspace, CI, contracts, database, eval cases and lifecycle templates. See [001](docs/lifecycle/001-platform-foundation.md).
+- Nothing talks to GitHub or runs an agent yet.
+- New feature files and ADRs start from [`docs/lifecycle/_template.md`](docs/lifecycle/_template.md) and [`docs/adr/_template.md`](docs/adr/_template.md). A unit test checks that both are numbered and linked here.
+- Next: Phase 1, starting with F1.1 (GitHub adapter).
 
 ## Key decisions
 
