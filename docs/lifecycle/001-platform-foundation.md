@@ -107,7 +107,7 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `tools.md` lists top-level fields only; nested fields are in `tools.json`.
   - `run_linter`, `run_typecheck` and `run_verification` aren't defined yet.
 
-### 2026-12-07 — F0.3a Database foundation: identity, tasks and runs (PR pending)
+### 2026-12-07 — F0.3a Database foundation: identity, tasks and runs (PR #5)
 
 - **Why split F0.3:** F0.3a covers the infrastructure plus the identity, task and run tables. F0.3b covers the execution records, the append-only audit log and the ERD doc.
 - **Implemented:**
@@ -138,6 +138,43 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `prettier --write .` had reformatted drizzle-kit's generated metadata. Generated migrations are now excluded from Prettier, like `docs/agent/`.
 - **Learned:** database constraints are the only rules simultaneous requests can't race past, so they complement code checks rather than duplicate them.
 
+### 2026-12-07 — F0.3b Execution records, append-only audit log, data-model doc (PR pending)
+
+- **Implemented:**
+  - 8 tables: `run_plans`, `tool_calls`, `sandbox_sessions`, `command_executions`, `verification_runs`, `commits`, `pull_requests`, `audit_events`. The schema now has 14 tables.
+  - Generated migration `0001_execution_records_audit.sql`.
+  - Hand-written migration `0002_audit_append_only.sql`: a trigger rejects `UPDATE`, `DELETE` and `TRUNCATE` on `audit_events`.
+  - `docs/architecture/data-model.md`, with a Mermaid ER diagram and a table of the rules the database enforces.
+- **Design choices:**
+  - The idempotency key is unique only among _successful_ calls, so a failed call can be retried with the same key.
+  - An error always has a code, and a success never does (a CHECK constraint).
+  - At most one live sandbox per run.
+  - At most one pull request per run.
+  - `tool_name` and `error_code` are checked in code, not by CHECK constraints, because they change often and each change would need a migration.
+- **Tests added:**
+  - 12 integration tests covering plan versions, the error-code rule, idempotent retries, the live-sandbox limit, unknown verification kinds, PR uniqueness, the audit action format, and audit update/delete/truncate being rejected.
+  - 1 unit test keeping the diagram in sync with the schema.
+  - Totals for `verify`: 202 unit, 147 contract and 23 integration tests.
+- **Verified:**
+  - I emptied the trigger migration, and exactly the 3 update/delete/truncate tests failed.
+  - I renamed a table in the diagram, and the doc test failed.
+- **Problems encountered:**
+  - Reviewing the generated SQL showed that the audit action check was `'^[a-z_]+.[a-z_]+$'`. In a JavaScript template literal, `\.` becomes `.`, and an unescaped dot in a regex matches any character, so `branchXcreated` would have passed. It now uses `[.]`, which needs no escaping, and a test checks `branchXcreated` is rejected.
+  - A `@ts-expect-error` didn't line up with where TypeScript reported the error. That test now uses raw SQL, which is also the honest way to test a database rule.
+  - The doc-sync test passed in Vitest but failed `tsc`, because my type predicate was narrower than its input. Vitest doesn't type-check, which is why `verify` runs `tsc` first. Since the commit step was chained after `verify`, nothing broken was committed.
+- **Limitation:** the trigger doesn't stop a database superuser, who can drop it. On the hosted platform the application must connect as a role that can't (Phase 5).
+- **Learned:** generated SQL needs the same review as hand-written code. The regex bug was only visible in the SQL, not in the TypeScript.
+
+## Feature summary (F0.3)
+
+- PostgreSQL 18.7, with 14 tables and 3 migrations (2 generated, 1 hand-written).
+- Constraints back the key invariants: one task per issue, one active run per task, one live sandbox per run, one successful call per idempotency key, one PR per run, and an append-only audit log.
+- Test isolation: each test file gets its own database copied from a migrated template. CI runs a real Postgres and fails on schema/migration drift.
+- Remaining limitations:
+  - The audit trigger relies on the app's database role not being a superuser (Phase 5).
+  - `verification_steps`, `risk_assessments` and `approvals` come later (Phases 6–7).
+  - No performance indexes beyond the obvious timeline lookups; none are needed yet.
+
 ## Next step
 
-F0.3b: execution-record tables, the append-only audit log, and the ERD doc.
+F0.4: the demo repository and eval case manifest. This includes deciding whether the demo repo is public, which gives it branch protection on the free plan.
