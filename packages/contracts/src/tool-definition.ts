@@ -22,6 +22,10 @@ export const RUN_STATES = [...ACTIVE_RUN_STATES, ...FINAL_RUN_STATES] as const;
 export type RunState = (typeof RUN_STATES)[number];
 export type ActiveRunState = (typeof ACTIVE_RUN_STATES)[number];
 
+// ── Task statuses ───────────────────────────────────────────────────────────
+export const TASK_STATUSES = ['OPEN', 'IN_PROGRESS', 'DONE', 'CLOSED'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
 // ── Side effects ────────────────────────────────────────────────────────────
 // An empty list means the tool only reads.
 export const SIDE_EFFECTS = [

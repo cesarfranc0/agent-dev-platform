@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 const ALLOWED_INTERNAL: Record<string, string[]> = {
   '@adp/contracts': [],
   '@adp/core': ['@adp/contracts'],
+  '@adp/db': ['@adp/contracts'],
 };
 
 const root = resolve(import.meta.dirname, '..');
