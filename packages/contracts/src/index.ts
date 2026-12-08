@@ -18,3 +18,21 @@ export type {
   ToolError,
   ToolErrorEnvelope,
 } from './errors.ts';
+export {
+  ACTIVE_RUN_STATES,
+  COMMON_ERRORS,
+  defineTool,
+  FINAL_RUN_STATES,
+  RUN_STATES,
+  SCOPES,
+  SIDE_EFFECTS,
+  untrusted,
+} from './tool-definition.ts';
+export type {
+  ActiveRunState,
+  RunState,
+  Scope,
+  SideEffect,
+  ToolDefinition,
+} from './tool-definition.ts';
+export * from './tools.ts';
