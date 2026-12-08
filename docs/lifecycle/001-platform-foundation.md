@@ -1,6 +1,6 @@
 # 001 — Platform Foundation
 
-Status: in progress · Roadmap: F0.1–F0.5 · Started: 2026-12-06 · Finished: —
+Status: done · Roadmap: F0.1–F0.5 · Started: 2026-12-06 · Finished: 2026-12-07
 
 ## Why this feature exists
 
@@ -175,7 +175,7 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - `verification_steps`, `risk_assessments` and `approvals` come later (Phases 6–7).
   - No performance indexes beyond the obvious timeline lookups; none are needed yet.
 
-### 2026-12-07 — F0.4 Demo repository and eval cases (PR pending)
+### 2026-12-07 — F0.4 Demo repository and eval cases (PR #7)
 
 - **Decision:** the demo repo is **public**, so it gets free-plan branch protection, and recruiters can see agent PRs. This reverses the earlier "private" choice. The platform still authenticates every call, because writes need a token anyway.
 - **Implemented in [`adp-demo-repo`](https://github.com/cesarfranc0/adp-demo-repo):**
@@ -209,6 +209,34 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - Only 4 cases. Phase 9 needs more, including multi-file fixes and prompt-injection cases (Phase 11).
   - The demo repo is plain TypeScript, without a Next.js variant yet.
 
+### 2026-12-07 — F0.5 Lifecycle and decision-record templates (PR #8)
+
+- **Implemented:**
+  - `docs/lifecycle/_template.md` and `docs/adr/_template.md`. Both were written from the format the existing entries actually use, not from the original PLAN §K sketch, and carry the §K rules in a comment.
+  - The PR template now asks for a lifecycle block, an ADR when a decision changes the plan, proof that new checks were broken on purpose, and no secrets or personal emails.
+  - A CI step, on pull requests only, that warns (never blocks) when a PR changes `packages/`, `apps/` or `scripts/` without touching `docs/lifecycle/`. It reads the changed files from GitHub's merge commit (`HEAD^1..HEAD`, checkout depth 2).
+- **Tests added:** `test/docs.unit.test.ts` (7 unit tests). Lifecycle files and ADRs are numbered without gaps, each is linked from `PROJECT_LIFECYCLE.md`, headings match their numbers, and every ADR has a known status and a date.
+- **Verified:**
+  - Renaming ADR 0002 to 0003 failed the numbering, link and heading tests. Pointing the index at a missing file failed the link test. Setting an ADR status to "maybe" failed the status test.
+  - The CI warning condition was run locally against five fake file lists: code only (warns), code plus lifecycle (quiet), docs only (quiet), script only (warns), and `docs/packages/x.md` (quiet, so the path match is anchored).
+- **Decisions:**
+  - The reminder is a warning, as the roadmap says. Some code PRs (a dependency bump) honestly need no lifecycle block, and a hard block would teach me to write empty ones.
+  - The warning is shell inside the workflow rather than a TypeScript script. It's four lines, and its logic was tested by hand above. If it grows, it moves into a script with unit tests.
+- **Also fixed:** the README layout table was missing `packages/evals`, `evals/cases`, `scripts` and `docs/adr`.
+- **Learned:** a doc-consistency test is cheap and catches the drift that reviews miss, same idea as the data-model diagram test in F0.3b.
+
+## Feature summary (001, Phase 0)
+
+- **What exists now:**
+  - A TypeScript monorepo with no build step, strict typing, typed linting, and one `verify` command that CI runs on every PR.
+  - Branch protection on both repos.
+  - Agent-facing contracts: 16 tools and 41 error codes from one Zod source, with generated JSON Schema and docs.
+  - PostgreSQL with 14 tables. Constraints enforce the safety invariants, and the audit log is append-only.
+  - 4 eval cases validated in Docker against a public demo repo.
+  - A lifecycle system with templates and a test that keeps the index honest.
+- **Metrics:** 218 unit, 147 contract and 23 integration tests. Eval cases: 4/4 valid.
+- **Remaining limitations:** nothing talks to GitHub or runs an agent yet. The eval validator isn't in CI (F9.2). The audit trigger relies on a non-superuser database role (Phase 5).
+
 ## Next step
 
-F0.5: the lifecycle and decision-record templates. That finishes Phase 0, and Phase 1 (GitHub integration) comes next.
+Phase 1, starting with F1.1: the GitHub adapter. It gets a new lifecycle file, `002-github-integration.md`, created from the template when that work starts.
