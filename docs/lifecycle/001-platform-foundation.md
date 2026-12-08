@@ -59,7 +59,7 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
 - **Decision:** while writing the catalog, I found that PLAN §I's `LIMIT` category mixed "wait and retry" with "narrow the request". "Too large" errors are now `VALIDATION`, and `LIMIT` means rate or quota limits only. Recorded in ADR 0002, and PLAN §I is updated.
 - **Learned:** a test only counts if it can fail. Breaking the rule on purpose is a cheap way to prove it.
 
-### 2026-12-06 — F0.2b Tool definitions for the M1 tools (PR pending)
+### 2026-12-06 — F0.2b Tool definitions for the M1 tools (PR #3)
 
 - **Implemented:**
   - The `ToolDefinition` type: name, version, description, input/output Zod schemas, required scopes, side effects, allowed run states, and tool-specific errors.
@@ -78,6 +78,35 @@ Every later feature needs strict typing, fast tests, linting, CI that blocks bad
   - The contracts package is now the authoritative tool registry. PLAN §G notes this.
 - **Learned:** writing descriptions for a model makes you decide behavior early. For example, "failing tests are a normal result" had to be stated in the `run_tests` description itself, not only in the docs.
 
+### 2026-12-07 — F0.2c Generated JSON Schemas and agent docs (PR pending)
+
+- **Implemented:**
+  - `packages/contracts/src/generate.ts`: pure renderers for `docs/agent/tools.json` (each tool's input/output as JSON Schema, inputs in "input" mode so fields with defaults aren't required), `docs/agent/tools.md` and `docs/agent/errors.md`.
+  - `npm run generate` (`scripts/generate-agent-docs.ts`) writes them. They're excluded from Prettier because the generator is their formatter.
+  - The category guidance moved from code comments into `CATEGORY_GUIDANCE`, so it's published to agents in `errors.md`.
+- **Tests added:** 6 contract tests:
+  - every committed generated file matches a fresh generation;
+  - a tool whose schema changed must also change its version;
+  - untrusted fields are marked in the JSON Schema;
+  - fields with defaults aren't required.
+  - Totals for `verify`: 193 unit and 147 contract tests.
+- **Verified:** I changed `read_file`'s input without bumping its version, and the test reported "Schema changed without a version bump: read_file". Then I bumped the version without regenerating, and it reported "tools.json is stale: run `npm run generate`". Restored from a scratchpad backup and re-verified.
+- **Problems encountered:**
+  - The first generation crashed with `text.replaceAll is not a function`. My local JSON Schema type assumed `type` is always a string, but JSON Schema allows `["string","null"]`, which Zod uses for `run_tests.next_steps_hint`. A type cast had hidden the mismatch from the compiler. I fixed the type rather than the symptom.
+  - Reading the generated docs showed that `start_line`, `end_line`, `truncated` and `sha256` had no descriptions (is a line 0- or 1-based? is `end_line` included?). I added descriptions before the first baseline was committed.
+- **Learned:**
+  - Generating docs is also a review tool: undocumented fields become visible as empty table cells.
+  - A type cast is a promise the compiler can't check. Here it hid a real bug.
+
+## Feature summary (F0.2)
+
+- `@adp/contracts` defines 41 error codes in 10 categories, 16 M1 tools, scopes, run states and side effects. It depends only on `zod`.
+- Contract tests guard the error envelope, 6 cross-tool rules, generated-doc freshness, and version bumps on schema changes.
+- Remaining limitations:
+  - The version rule treats every schema change the same way, because it can't tell breaking from non-breaking changes.
+  - `tools.md` lists top-level fields only; nested fields are in `tools.json`.
+  - `run_linter`, `run_typecheck` and `run_verification` aren't defined yet.
+
 ## Next step
 
-F0.2c: generated JSON Schemas with snapshot tests, and generated agent-facing docs.
+F0.3: database foundation (Postgres via docker compose, Drizzle schema, migrations, test helpers).

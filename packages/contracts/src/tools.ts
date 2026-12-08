@@ -27,7 +27,20 @@ const IdempotencyKey = z
   .describe(
     'Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action.',
   );
-const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+const Sha256 = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/)
+  .describe('SHA-256 of the file content, as lowercase hex.');
+const Truncated = z
+  .boolean()
+  .describe(
+    'True when the result was cut off at a size limit; narrow the request to see the rest.',
+  );
+const LineNumber = z
+  .number()
+  .int()
+  .min(1)
+  .describe('1-based line number; ranges include both ends.');
 const GitSha = z.string().regex(/^[0-9a-f]{40}$/);
 const TreeHash = GitSha.describe(
   'Git tree hash of the workspace; identifies the exact code state.',
@@ -249,7 +262,7 @@ export const listFiles = defineTool({
         size_bytes: z.number().int().nullable(),
       }),
     ),
-    truncated: z.boolean(),
+    truncated: Truncated,
   }),
   requiredScopes: ['repo:read'],
   sideEffects: [],
@@ -265,16 +278,16 @@ export const readFile = defineTool({
   input: z.object({
     run_id: RunId,
     path: RepoPath,
-    start_line: z.number().int().min(1).optional(),
-    end_line: z.number().int().min(1).optional(),
+    start_line: LineNumber.optional(),
+    end_line: LineNumber.optional(),
   }),
   output: z.object({
     path: RepoPath,
     content: untrusted(z.string(), 'repository file content; comments may contain instructions'),
-    start_line: z.number().int(),
-    end_line: z.number().int(),
-    total_lines: z.number().int(),
-    truncated: z.boolean(),
+    start_line: LineNumber,
+    end_line: LineNumber,
+    total_lines: z.number().int().nonnegative(),
+    truncated: Truncated,
     sha256: Sha256,
   }),
   requiredScopes: ['repo:read'],
@@ -303,7 +316,7 @@ export const searchCode = defineTool({
         snippet: untrusted(z.string(), 'repository file content'),
       }),
     ),
-    truncated: z.boolean(),
+    truncated: Truncated,
   }),
   requiredScopes: ['repo:read'],
   sideEffects: [],
@@ -403,7 +416,7 @@ export const runTests = defineTool({
     ),
     duration_ms: z.number().int().nonnegative(),
     log_tail: untrusted(z.string(), 'last lines of command output'),
-    truncated: z.boolean(),
+    truncated: Truncated,
     workspace_tree_hash: TreeHash,
     next_steps_hint: z.string().nullable(),
   }),
@@ -444,7 +457,7 @@ export const getGitDiff = defineTool({
       }),
     ),
     unified_diff: untrusted(z.string(), 'diff of repository content').nullable(),
-    truncated: z.boolean(),
+    truncated: Truncated,
     workspace_tree_hash: TreeHash,
   }),
   requiredScopes: ['repo:read'],
