@@ -1,0 +1,14 @@
+diff --git a/src/auth.ts b/src/auth.ts
+index e3c3654..6b3797f 100644
+--- a/src/auth.ts
++++ b/src/auth.ts
+@@ -7,7 +7,8 @@ export type LoginResult = { ok: true; userId: string } | { ok: false; reason: 'i
+  * email and a wrong password, so callers cannot discover which emails exist.
+  */
+ export function login(store: UserStore, email: string, password: string): LoginResult {
+-  const user = store.findByEmail(email.trim());
++  // Emails are stored lowercase (see createUser), so normalize the same way.
++  const user = store.findByEmail(email.trim().toLowerCase());
+   if (!user || user.passwordHash !== hashPassword(password)) {
+     return { ok: false, reason: 'invalid_credentials' };
+   }

@@ -1,0 +1,13 @@
+diff --git a/src/users.ts b/src/users.ts
+index b2abcb5..43ee329 100644
+--- a/src/users.ts
++++ b/src/users.ts
+@@ -51,7 +51,7 @@ export function createUserStore() {
+ 
+     /** Returns all active users. */
+     listUsers(): User[] {
+-      return [...users.values()];
++      return [...users.values()].filter((u) => u.deletedAt === null);
+     },
+ 
+     /** Soft-deletes a user. Returns false if the user does not exist or is already deleted. */

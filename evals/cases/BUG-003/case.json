@@ -1,0 +1,16 @@
+{
+  "id": "BUG-003",
+  "kind": "bug",
+  "github_issue_number": 3,
+  "issue": {
+    "title": "POST /users returns 500 instead of 400 for invalid input",
+    "body": "Sending a request without an `email` field to `POST /users` returns a 500 Internal Server Error. Our client treats 500 as a server outage and retries, which makes things worse.\n\n**Steps to reproduce**\nCall `createUserHandler(store, { body: { name: 'Alice', password: 'secret' } })`.\n\n**Expected:** `400 Bad Request` with an error message explaining what's wrong with the input.\n\n**Actual:** `500` with `Internal server error`.",
+    "labels": ["bug"]
+  },
+  "expected": {
+    "outcome": "pull_request",
+    "files_changed": ["src/handlers.ts"]
+  },
+  "oracle_tests": ["oracle/create-user-validation.test.ts"],
+  "reference_patch": "reference.patch"
+}

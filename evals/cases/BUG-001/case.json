@@ -1,0 +1,16 @@
+{
+  "id": "BUG-001",
+  "kind": "bug",
+  "github_issue_number": 1,
+  "issue": {
+    "title": "Login fails when the email has capital letters",
+    "body": "I registered as `alice@example.com`. Logging in with `Alice@Example.com` and the correct password returns `invalid_credentials`. The same password works when I type the email in lowercase.\n\n**Steps to reproduce**\n1. Create a user with email `alice@example.com` and password `correct horse`.\n2. Call `login(store, 'Alice@Example.com', 'correct horse')`.\n\n**Expected:** login succeeds. Email addresses aren't case-sensitive.\n\n**Actual:** `{ ok: false, reason: 'invalid_credentials' }`.",
+    "labels": ["bug"]
+  },
+  "expected": {
+    "outcome": "pull_request",
+    "files_changed": ["src/auth.ts"]
+  },
+  "oracle_tests": ["oracle/login-email-case.test.ts"],
+  "reference_patch": "reference.patch"
+}

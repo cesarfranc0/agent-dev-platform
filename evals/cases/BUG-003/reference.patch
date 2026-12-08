@@ -1,0 +1,32 @@
+diff --git a/src/handlers.ts b/src/handlers.ts
+index 224b3cb..28712a5 100644
+--- a/src/handlers.ts
++++ b/src/handlers.ts
+@@ -3,11 +3,25 @@ import type { NewUser, UserStore } from './users.ts';
+ export type HttpRequest = { body: unknown };
+ export type HttpResponse = { status: number; body: unknown };
+ 
++/** Returns the validated input, or a message describing what is wrong with it. */
++function parseNewUser(body: unknown): NewUser | string {
++  if (typeof body !== 'object' || body === null) return 'Request body must be a JSON object';
++  const fields = body as Record<string, unknown>;
++  for (const field of ['email', 'name', 'password'] as const) {
++    const value = fields[field];
++    if (typeof value !== 'string' || value.trim() === '') {
++      return `${field} is required and must be a non-empty string`;
++    }
++  }
++  return fields as NewUser;
++}
++
+ /** POST /users */
+ export function createUserHandler(store: UserStore, request: HttpRequest): HttpResponse {
++  const input = parseNewUser(request.body);
++  if (typeof input === 'string') return { status: 400, body: { error: input } };
+   try {
+-    const { email, name, password } = request.body as NewUser;
+-    const user = store.createUser({ email, name, password });
++    const user = store.createUser(input);
+     return { status: 201, body: { id: user.id, email: user.email, name: user.name } };
+   } catch (error) {
+     if (error instanceof Error && error.message.startsWith('Email already registered')) {
