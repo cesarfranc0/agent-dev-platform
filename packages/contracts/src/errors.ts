@@ -11,19 +11,27 @@ import { TOOL_NAMES, type ToolName } from './tool-names.ts';
 // ── Categories ──────────────────────────────────────────────────────────────
 // The category tells an agent what *kind* of problem happened and therefore what
 // kind of move makes sense next. Retry rules per category are enforced by tests.
-export const ERROR_CATEGORIES = [
-  'VALIDATION', //       fix the arguments (includes "too large: narrow the request")
-  'UNAUTHENTICATED', //  stop: credentials missing or invalid
-  'PERMISSION', //       stop: a human must grant access
-  'NOT_FOUND', //        discover the right identifier or path
-  'CONFLICT', //         state changed underneath you: re-read, then decide
-  'PRECONDITION', //     call the missing prerequisite tool first
-  'LIMIT', //            rate or quota: wait, then retry
-  'EXECUTION', //        something running in the sandbox failed
-  'UPSTREAM', //         a dependency (GitHub) failed: retry with backoff
-  'INTERNAL', //         platform bug: retry once, then give up
-] as const;
-export type ErrorCategory = (typeof ERROR_CATEGORIES)[number];
+// This guidance is agent-facing: it is published in docs/agent/errors.md.
+export const CATEGORY_GUIDANCE = {
+  VALIDATION:
+    'The arguments are wrong or the request is too large. Fix or narrow them; do not retry as-is.',
+  UNAUTHENTICATED: 'The API key is missing or invalid. Stop; retrying cannot help.',
+  PERMISSION: 'This agent lacks a required scope. Stop; a human operator must grant it.',
+  NOT_FOUND:
+    'An identifier or path does not exist. Discover the right one (list or search), then call again.',
+  CONFLICT: 'State changed underneath you. Re-read the current state, then decide.',
+  PRECONDITION: 'A prerequisite step is missing. Call the suggested tool first.',
+  LIMIT: 'A rate or quota limit was reached. Wait for retry_after_ms, then retry the same call.',
+  EXECUTION:
+    'Something running in the sandbox failed. Check retryable and the details for each code.',
+  UPSTREAM: 'GitHub failed. Retry with backoff, reusing the same idempotency_key.',
+  INTERNAL: 'A platform bug. Retry once; if it fails again, finish the run as abandoned.',
+} as const;
+export const ERROR_CATEGORIES = Object.keys(CATEGORY_GUIDANCE) as [
+  ErrorCategory,
+  ...ErrorCategory[],
+];
+export type ErrorCategory = keyof typeof CATEGORY_GUIDANCE;
 
 // ── Suggested next actions ──────────────────────────────────────────────────
 export const SuggestedActionSchema = z.object({

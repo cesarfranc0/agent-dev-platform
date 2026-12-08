@@ -1,6 +1,7 @@
 export { TOOL_NAMES } from './tool-names.ts';
 export type { ToolName } from './tool-names.ts';
 export {
+  CATEGORY_GUIDANCE,
   ERROR_CATALOG,
   ERROR_CATEGORIES,
   ERROR_CODES,
@@ -36,3 +37,9 @@ export type {
   ToolDefinition,
 } from './tool-definition.ts';
 export * from './tools.ts';
+export {
+  GENERATED_FILES,
+  renderErrorsMarkdown,
+  renderToolsJson,
+  renderToolsMarkdown,
+} from './generate.ts';
