@@ -1,0 +1,302 @@
+<title>Agent-First Developer Platform</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<style>
+  /* Layout: a single reading column (~68ch) with full-width "status" bands; reads like a living engineering brief. */
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --fg: #16191f;
+    --muted: #5b6372;
+    --line: #dfe3ea;
+    --accent: #2f5bd3;
+    --accent-soft: #e6ecfb;
+    --done: #1f7a4d;
+    --done-soft: #e3f3ea;
+    --wip: #a15c00;
+    --wip-soft: #fbefdc;
+    --todo: #6b7280;
+    --todo-soft: #eceef2;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1216; --surface: #171b21; --fg: #e7eaf0; --muted: #9aa3b2; --line: #2a303a;
+      --accent: #7f9ff0; --accent-soft: #1d2740; --done: #5cc48f; --done-soft: #15291f;
+      --wip: #e0a24a; --wip-soft: #2e2414; --todo: #8b93a1; --todo-soft: #20242b;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1216; --surface: #171b21; --fg: #e7eaf0; --muted: #9aa3b2; --line: #2a303a;
+    --accent: #7f9ff0; --accent-soft: #1d2740; --done: #5cc48f; --done-soft: #15291f;
+    --wip: #e0a24a; --wip-soft: #2e2414; --todo: #8b93a1; --todo-soft: #20242b;
+    color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
+  .wrap {
+    max-width: 880px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 64px;
+    display: grid; gap: 48px;
+  }
+  h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; }
+  h2 { font-size: 24px; line-height: 1.2; }
+  h3 { font-size: 16px; }
+  p { margin: 0; max-width: 68ch; }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code, .mono { font-family: var(--mono); font-size: 0.9em; }
+  section { display: grid; gap: 16px; min-width: 0; }
+  .eyebrow { font: 500 12px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .lede { font-size: 18px; color: var(--fg); }
+  .muted { color: var(--muted); }
+
+  header { display: grid; gap: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font: 13px/1.4 var(--mono); color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font: 500 12px/1.6 var(--mono); white-space: nowrap; }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .done { color: var(--done); background: var(--done-soft); }
+  .wip { color: var(--wip); background: var(--wip-soft); }
+  .todo { color: var(--todo); background: var(--todo-soft); }
+
+  /* Now band */
+  .now { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; }
+  .now-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .now-grid div { display: grid; gap: 2px; min-width: 0; }
+  .now-grid strong { font: 600 15px/1.4 var(--body); }
+
+  /* Flow */
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; counter-reset: step; }
+  .flow li { counter-increment: step; font: 13px/1.4 var(--mono); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  .flow li::before { content: counter(step) " "; color: var(--muted); }
+  .flow li.gate { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* Tables */
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; }
+
+  /* Roadmap */
+  .phases { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .phase { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: start; }
+  .phase:last-child { border-bottom: 0; }
+  .phase .n { font: 500 13px/1.6 var(--mono); color: var(--muted); }
+  .phase .t { min-width: 0; display: grid; gap: 2px; }
+  .phase .t span { color: var(--muted); font-size: 13px; }
+  .milestone { font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); padding: 8px 16px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+
+  .bar { height: 8px; background: var(--todo-soft); border-radius: 999px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--done); border-radius: 999px; }
+
+  /* Diagram */
+  .diagram { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 16px; overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Changelog */
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--line); }
+  .log li { padding: 0 0 18px 18px; position: relative; display: grid; gap: 4px; }
+  .log li::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--done); }
+  .log li.pending::before { border-color: var(--wip); }
+  .log .when { font: 12px/1.4 var(--mono); color: var(--muted); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .card p { font-size: 14px; color: var(--muted); }
+
+  footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+  @media (max-width: 480px) { .phase { grid-template-columns: 40px 1fr; } .phase .chip { grid-column: 2; justify-self: start; } }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow">Living project brief · updated after every push</span>
+    <h1>Agent-First Developer Platform</h1>
+    <p class="lede">A platform on top of GitHub that lets one AI coding agent take a GitHub issue all the way to a verified pull request, using a small set of typed, permission-checked tools. Agent code only ever runs in throwaway sandboxes, every action is recorded, and a human always merges.</p>
+    <div class="meta">
+      <span class="chip wip">Phase 1 in progress</span>
+      <span>Last updated 2026-12-13</span>
+      <span>main @ <a href="https://github.com/cesarfranc0/agent-dev-platform/commit/7376891">7376891</a> + PR #9</span>
+    </div>
+  </header>
+
+  <section class="now" aria-label="Where the project is right now">
+    <span class="eyebrow">Right now</span>
+    <div class="now-grid">
+      <div><span class="muted">Just finished</span><strong>Phase 0: foundation</strong></div>
+      <div><span class="muted">In review</span><strong>F1.1a GitHub interface + fake (PR #9)</strong></div>
+      <div><span class="muted">Next up</span><strong>F1.1b real GitHub client</strong></div>
+      <div><span class="muted">Target</span><strong>M3 portfolio cut</strong></div>
+    </div>
+    <div style="display:grid;gap:6px">
+      <div class="meta" style="justify-content:space-between"><span>Progress toward M1 (first PR opened by a scripted agent)</span><span>5.5 of 24 features</span></div>
+      <div class="bar" role="img" aria-label="5.5 of 24 M1 features done"><i style="width:22.9%"></i></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">The problem</span>
+    <h2>Developer platforms were built for people clicking through screens</h2>
+    <p>AI coding agents can use GitHub today, but only by working around tools that weren't designed for them:</p>
+    <div class="cards">
+      <div class="card"><h3>Too much power</h3><p>An agent usually gets a personal token that can merge, delete and change settings, just like its human.</p></div>
+      <div class="card"><h3>Unsafe execution</h3><p>Running a repo's tests means running its code on a laptop or CI machine that holds real credentials.</p></div>
+      <div class="card"><h3>Vague feedback</h3><p>Failures come back as long logs the model has to interpret, with no hint of what to try next.</p></div>
+      <div class="card"><h3>No enforced process</h3><p>Nothing stops an agent from editing before it understands the bug, or opening a PR with failing tests.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">How it works</span>
+    <h2>From issue to pull request, one checked step at a time</h2>
+    <p>This is the exact tool sequence for the first milestone. A scripted agent (no AI yet) will fix the "uppercase email breaks login" bug in the demo repo. Highlighted steps are gates the platform enforces: no edits before a plan, and no plan before the bug is reproduced with a failing test.</p>
+    <ol class="flow">
+      <li>list_tasks</li><li>start_run</li><li>get_issue</li><li>search_code</li><li>read_file</li>
+      <li>write_file (test)</li><li class="gate">run_tests → fails</li><li class="gate">submit_plan</li>
+      <li>edit_file</li><li class="gate">run_tests → passes</li><li>get_git_diff</li><li>create_commit</li>
+      <li>open_pull_request</li><li>finish_run</li>
+    </ol>
+    <p class="muted">A human then reviews and merges on GitHub. No tool can merge or write to <code>main</code>.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Architecture</span>
+    <h2>One process, strict internal boundaries</h2>
+    <p>A "modular monolith": one Node.js server split into packages that may only depend on each other in allowed directions (a test enforces this). Every tool call goes through the same eight-step pipeline, so security checks and recording can't be skipped by accident.</p>
+    <div class="legend"><span class="chip done">built</span><span class="chip wip">in progress</span><span class="chip todo">planned</span></div>
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  A["AI agent<br/>(Claude Code, reference agent, scripted agent)"] -->|"MCP or HTTP + API key"| G
+  subgraph P["Platform server (one Node.js process)"]
+    G["Gateway<br/>identify agent, limits"] --> X["Tool executor<br/>validate, authorize, check run state,<br/>idempotency, run, record, map errors"]
+    C["Contracts<br/>16 tools, 41 error codes"] -.-> X
+    X --> T["Task and run service"]
+    X --> R["Repository tools"]
+    X --> V["Verification"]
+  end
+  T --> GH["GitHub adapter"]
+  R --> SB["Sandbox manager"]
+  V --> SB
+  GH -->|"platform token"| GHS[("GitHub<br/>source of truth")]
+  SB --> D["Throwaway container<br/>no network, no secrets"]
+  X --> DB[("PostgreSQL<br/>14 tables, audit log")]
+  classDef built fill:#e3f3ea,stroke:#1f7a4d,color:#16191f
+  classDef partial fill:#fbefdc,stroke:#a15c00,color:#16191f
+  classDef planned fill:#eceef2,stroke:#6b7280,color:#16191f,stroke-dasharray:4 3
+  class C,DB,GHS built
+  class GH partial
+  class A,G,X,T,R,V,SB,D planned
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Safety</span>
+    <h2>The AI model is never the security boundary</h2>
+    <p>Every rule below is enforced by ordinary code, the database or GitHub. None of it depends on the agent behaving.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Guarantee</th><th>Enforced by</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Two agents never work on the same task at once</td><td>Partial unique index on active runs</td><td><span class="chip done">built</span></td></tr>
+          <tr><td>A retried commit can't create two commits</td><td>One successful call per idempotency key (database index)</td><td><span class="chip done">built</span></td></tr>
+          <tr><td>History can't be rewritten</td><td>Append-only audit log (trigger blocks update, delete, truncate)</td><td><span class="chip done">built</span></td></tr>
+          <tr><td>Errors tell the agent what to do next</td><td>Error catalog: stable code, retryable flag, suggested next tool</td><td><span class="chip done">built</span></td></tr>
+          <tr><td>Nothing reaches <code>main</code> without a human</td><td>No merge tool, <code>agent/*</code> branches only, GitHub branch protection</td><td><span class="chip wip">partly built</span></td></tr>
+          <tr><td>Repository code never runs on the host</td><td>Docker sandbox: non-root, no network while running, no mounts</td><td><span class="chip todo">Phase 2</span></td></tr>
+          <tr><td>The sandbox never holds a GitHub token</td><td>Commits go through the platform's GitHub API client, outside the sandbox</td><td><span class="chip todo">Phase 1–3</span></td></tr>
+          <tr><td>An agent only does what it's granted</td><td>Scopes per agent and repository, checked on every call</td><td><span class="chip todo">Phase 3</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Roadmap</span>
+    <h2>Where it's going</h2>
+    <p>At 1–2 hours a week, each subtask is sized for one session. M3 is the realistic portfolio target; later phases stay documented as next steps.</p>
+    <div class="phases">
+      <div class="milestone">M1 · one bug, one PR, no AI</div>
+      <div class="phase"><span class="n">P0</span><div class="t">Foundation<span>Workspace, CI, contracts, database, eval cases, lifecycle docs</span></div><span class="chip done">done</span></div>
+      <div class="phase"><span class="n">P1</span><div class="t">GitHub and tasks<span>GitHub adapter, register repos, issues become tasks, branches, commits, PRs</span></div><span class="chip wip">in progress</span></div>
+      <div class="phase"><span class="n">P2</span><div class="t">Sandbox execution<span>Docker containers with limits, repo download, npm install, approved commands, cleanup</span></div><span class="chip todo">planned</span></div>
+      <div class="phase"><span class="n">P3</span><div class="t">Agent tool layer<span>Executor pipeline, read/write/verify/commit tools, first end-to-end run</span></div><span class="chip todo">planned</span></div>
+      <div class="milestone">M2 · agent-ready</div>
+      <div class="phase"><span class="n">P4</span><div class="t">MCP and discovery<span>Claude Code connects over MCP and uses the platform</span></div><span class="chip todo">planned</span></div>
+      <div class="milestone">M3 · portfolio cut</div>
+      <div class="phase"><span class="n">P5–9</span><div class="t">Hardening, verification, hosting, evals<span>Credential lifecycle, fail-to-pass gate, Sentry, showcase dashboard, hosted deploy, Claude reference agent with a small eval</span></div><span class="chip todo">planned</span></div>
+      <div class="milestone">Stretch</div>
+      <div class="phase"><span class="n">P10–14</span><div class="t">RAG, security evals, multi-agent, on-call<span>Only if M3 lands and measurements justify them</span></div><span class="chip todo">later</span></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">What exists today</span>
+    <h2>Built and tested</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Piece</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>@adp/contracts</code></td><td>Every agent-facing shape defined once in Zod: 16 tools, 41 error codes. JSON Schema and agent docs are generated from it, and CI fails if they go stale.</td></tr>
+          <tr><td><code>@adp/db</code></td><td>PostgreSQL 18 schema with 14 tables and 3 migrations. Each test file gets its own database. CI fails if the schema and migrations drift.</td></tr>
+          <tr><td><code>@adp/github</code></td><td>One interface for every GitHub call, plus an in-memory fake GitHub. A shared behavior suite checks that the fake refuses what real GitHub refuses, such as committing on top of someone else's push.</td></tr>
+          <tr><td><code>@adp/evals</code></td><td>4 eval cases (3 bugs, 1 "should refuse" control) with hidden answer-key tests, each proven valid inside Docker.</td></tr>
+          <tr><td><code>@adp/core</code></td><td>Structured JSON logger that redacts tokens, passwords and keys.</td></tr>
+          <tr><td><a href="https://github.com/cesarfranc0/adp-demo-repo">adp-demo-repo</a></td><td>Public demo service with seeded bugs, GitHub issues #1–#4, its own CI and branch protection.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Test suite</th><th>Count</th><th>What it covers</th></tr></thead>
+        <tbody>
+          <tr><td>Unit</td><td class="num">227</td><td>Logic, package boundaries, docs consistency</td></tr>
+          <tr><td>Contract</td><td class="num">161</td><td>Tool and error schemas stay stable; the fake GitHub behaves like the real one</td></tr>
+          <tr><td>Integration</td><td class="num">23</td><td>Database rules against a real Postgres</td></tr>
+          <tr><td>Eval cases</td><td class="num">4 / 4</td><td>Answer keys fail on the bug and pass on the fix</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Key decisions</span>
+    <h2>Choices that shape everything else</h2>
+    <div class="cards">
+      <div class="card"><h3>Modular monolith</h3><p>One deployable process with checked boundaries. Easier to test and explain than microservices. <a href="https://github.com/cesarfranc0/agent-dev-platform/blob/main/docs/adr/0001-modular-monolith.md">ADR 0001</a></p></div>
+      <div class="card"><h3>Zod is the contract source</h3><p>Validation, TypeScript types and JSON Schema all come from one definition, so they can't drift. <a href="https://github.com/cesarfranc0/agent-dev-platform/blob/main/docs/adr/0002-zod-as-contract-source.md">ADR 0002</a></p></div>
+      <div class="card"><h3>GitHub stays the source of truth</h3><p>The platform stores only what it needs to run agents safely and explain what happened.</p></div>
+      <div class="card"><h3>Fakes must prove they match reality</h3><p>Tests use a fake GitHub, but the fake and the real client must pass the same behavior suite, so tests can't rely on GitHub behavior that doesn't exist.</p></div>
+      <div class="card"><h3>Scripted agent before AI</h3><p>Prove the platform is correct with a fixed script first. Plugging in Claude later is a transport change, not a debugging session.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Updates</span>
+    <h2>What changed, push by push</h2>
+    <ul class="log">
+      <li class="pending"><span class="when">2026-12-13 · PR #9 · in review</span><strong>F1.1a GitHub interface, fake and behavior suite</strong><span class="muted">One interface for all GitHub calls, an in-memory fake, and a suite both the fake and the real client must pass. Phase 1 begins.</span></li>
+      <li><span class="when">2026-12-07 · PR #8</span><strong>F0.5 Lifecycle and decision-record templates</strong><span class="muted">Templates, a test that keeps the docs index honest, and a CI reminder when code changes without a lifecycle entry. Completes Phase 0.</span></li>
+      <li><span class="when">2026-12-07 · PR #7</span><strong>F0.4 Demo repository and eval cases</strong><span class="muted">Public demo repo with 3 seeded bugs and a control case; hidden answer-key tests validated in Docker.</span></li>
+      <li><span class="when">2026-12-07 · PR #6</span><strong>F0.3b Execution records and audit log</strong><span class="muted">Tool calls, sandboxes, commands, verification, commits and PRs; append-only audit log; data-model diagram.</span></li>
+      <li><span class="when">2026-12-07 · PR #5</span><strong>F0.3a Database foundation</strong><span class="muted">Postgres 18, Drizzle migrations, one-active-run-per-task rule, per-test databases.</span></li>
+      <li><span class="when">2026-12-07 · PR #4</span><strong>F0.2c Generated JSON Schemas and agent docs</strong><span class="muted">Agent-facing docs generated from the contracts, with a staleness check in CI.</span></li>
+      <li><span class="when">2026-12-06 · PR #3</span><strong>F0.2b Tool definitions</strong><span class="muted">16 typed tools with scopes, side effects and allowed run states.</span></li>
+      <li><span class="when">2026-12-06 · PR #2</span><strong>F0.2a Error model and package boundaries</strong><span class="muted">41 structured error codes written for a model to act on; boundary test between packages.</span></li>
+      <li><span class="when">2026-12-06 · e7f005b</span><strong>F0.1 Repository scaffold and CI</strong><span class="muted">TypeScript workspace with no build step, test categories, linting, one verify command, redacting logger.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    A learning and portfolio project. Source: <a href="https://github.com/cesarfranc0/agent-dev-platform">agent-dev-platform</a> · Detailed history: <a href="https://github.com/cesarfranc0/agent-dev-platform/blob/main/PROJECT_LIFECYCLE.md">PROJECT_LIFECYCLE.md</a>
+  </footer>
+</div>

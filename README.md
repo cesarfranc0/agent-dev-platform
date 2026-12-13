@@ -26,12 +26,14 @@ Copy `.env.example` to `.env` to run `npm run db:migrate` against the developmen
 | `packages/core`      | Pure domain logic and shared utilities (logger for now)                    |
 | `packages/contracts` | Agent-facing schemas: tools, errors, scopes, run states                    |
 | `packages/db`        | Postgres schema, migrations and test-database helpers                      |
+| `packages/github`    | `GitHubClient` interface and in-memory fake                                |
 | `packages/evals`     | Eval case schema and loader                                                |
 | `evals/cases`        | Eval cases: hidden oracle tests and reference fixes                        |
 | `scripts`            | Code generation, migrations, eval-case validation                          |
 | `docs/agent`         | Generated agent-facing docs (`npm run generate`)                           |
 | `docs/planning`      | The approved plan and roadmap                                              |
 | `docs/lifecycle`     | What actually happened, one file per feature (`_template.md` to start one) |
+| `docs/overview`      | Plain-language project overview, published as a page after every push      |
 | `docs/adr`           | Architecture decision records (`_template.md` to start one)                |
 | `.github/workflows`  | CI                                                                         |
 
