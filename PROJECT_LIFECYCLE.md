@@ -2,17 +2,19 @@
 
 This is a record of what actually happened on the Agent-First Developer Platform. Plans live in [`docs/planning/`](docs/planning/) and decisions live in [`docs/adr/`](docs/adr/). This file and [`docs/lifecycle/`](docs/lifecycle/) describe only what actually happened.
 
-| Stage | Feature file                                                            | Dates                   | Status | Summary                                                                                                                                                               |
-| ----- | ----------------------------------------------------------------------- | ----------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06              | done   | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing                                                                            |
-| 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → 2026-12-07 | done   | Phase 0: scaffold and CI, contracts (16 tools, 41 errors), Postgres schema (14 tables, append-only audit), demo repo with 4 validated eval cases, lifecycle templates |
+| Stage | Feature file                                                            | Dates                   | Status      | Summary                                                                                                                                                               |
+| ----- | ----------------------------------------------------------------------- | ----------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06              | done        | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing                                                                            |
+| 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → 2026-12-07 | done        | Phase 0: scaffold and CI, contracts (16 tools, 41 errors), Postgres schema (14 tables, append-only audit), demo repo with 4 validated eval cases, lifecycle templates |
+| 2     | [002-github-integration.md](docs/lifecycle/002-github-integration.md)   | 2026-12-13 →            | in progress | F1.1a `GitHubClient` interface, in-memory fake and shared behavior suite                                                                                              |
 
 ## Current state
 
 - Phase 0 (platform foundation) is done: workspace, CI, contracts, database, eval cases and lifecycle templates. See [001](docs/lifecycle/001-platform-foundation.md).
-- Nothing talks to GitHub or runs an agent yet.
-- New feature files and ADRs start from [`docs/lifecycle/_template.md`](docs/lifecycle/_template.md) and [`docs/adr/_template.md`](docs/adr/_template.md). A unit test checks that both are numbered and linked here.
-- Next: Phase 1, starting with F1.1 (GitHub adapter).
+- Phase 1 has started: `@adp/github` has the `GitHubClient` interface, an in-memory fake and a behavior suite both implementations must pass. See [002](docs/lifecycle/002-github-integration.md).
+- Nothing calls the real GitHub API or runs an agent yet.
+- A plain-language overview of the project is kept in [`docs/overview/project-overview.html`](docs/overview/project-overview.html) and republished after every push.
+- Next: F1.1b (Octokit client, error mapping, retries, recorded fixtures).
 
 ## Key decisions
 

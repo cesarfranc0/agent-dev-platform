@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
  * npm's shared node_modules lets any package import anything that happens to be
  * installed. This test makes the intended architecture executable:
  *   1. every bare import is declared in the package's own package.json
- *      (test files may also use the root devDependencies, e.g. vitest);
+ *      (test files and shared test suites, *.test.ts and *.suite.ts, may also
+ *      use the root devDependencies, e.g. vitest);
  *   2. internal (@adp/*) dependencies follow the allowed direction below;
  *   3. relative imports never reach into another package's folder.
  */
@@ -20,6 +21,7 @@ const ALLOWED_INTERNAL: Record<string, string[]> = {
   '@adp/core': ['@adp/contracts'],
   '@adp/db': ['@adp/contracts'],
   '@adp/evals': [],
+  '@adp/github': [],
 };
 
 const root = resolve(import.meta.dirname, '..');
@@ -102,7 +104,7 @@ describe.each(workspaceDirs.map((dir) => [relative(root, dir), dir]))(
     it('imports only what it declares', () => {
       const problems: string[] = [];
       for (const file of files) {
-        const isTest = file.endsWith('.test.ts');
+        const isTest = /\.(test|suite)\.ts$/.test(file);
         for (const specifier of extractImports(readFileSync(file, 'utf8'))) {
           const name = packageNameOf(specifier);
           if (specifier.startsWith('.')) {
