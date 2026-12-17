@@ -15,6 +15,12 @@ export type SuiteContext = {
   defaultBranch: string;
   /** An open issue that exists before the suite runs. */
   knownIssue: { number: number; title: string };
+  /**
+   * An open pull request that exists before the suite runs. GitHub's issue list
+   * shows a new pull request only after a few seconds, so a PR opened during the
+   * run can't prove that pull requests are filtered out of issue lists.
+   */
+  knownPullRequest: number;
 };
 
 async function expectKind(promise: Promise<unknown>, kind: GitHubErrorKind) {
@@ -81,9 +87,14 @@ export function describeGitHubClient(
         await expectKind(ctx.client.getIssue(ctx.repo, 999_999), 'not_found');
       });
 
-      it('lists open issues oldest first', async () => {
+      it('reports a pull request number as not_found', async () => {
+        await expectKind(ctx.client.getIssue(ctx.repo, ctx.knownPullRequest), 'not_found');
+      });
+
+      it('lists open issues oldest first, without pull requests', async () => {
         const issues = await ctx.client.listOpenIssues(ctx.repo);
         expect(issues.map((i) => i.number)).toContain(ctx.knownIssue.number);
+        expect(issues.map((i) => i.number)).not.toContain(ctx.knownPullRequest);
         const numbers = issues.map((i) => i.number);
         expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
         expect(issues.every((i) => i.state === 'open')).toBe(true);
@@ -160,11 +171,13 @@ export function describeGitHubClient(
         await expectKind(open(branch), 'conflict');
       });
 
-      it('never treats a pull request as an issue', async () => {
+      it('never treats a new pull request as an issue', async () => {
         const { branch, base } = await newBranch();
         await commit(branch, base);
         const pr = await open(branch);
         await expectKind(ctx.client.getIssue(ctx.repo, pr.number), 'not_found');
+        // On a fake this is checked immediately; on GitHub the list may lag, so
+        // 'lists open issues ... without pull requests' uses an existing PR.
         const issues = await ctx.client.listOpenIssues(ctx.repo);
         expect(issues.map((i) => i.number)).not.toContain(pr.number);
       });

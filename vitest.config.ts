@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 //   *.unit.test.ts         pure logic, no I/O, milliseconds
 //   *.contract.test.ts     schema/contract stability
 //   *.integration.test.ts  real Postgres (and Docker sandboxes, from Phase 2)
+//   *.live.test.ts         real external services (GitHub); needs credentials,
+//                          so it never runs in `npm run verify`
 const include = (name: string) => [
   `{packages,apps}/*/src/**/*.${name}.test.ts`,
   `test/**/*.${name}.test.ts`,
@@ -22,6 +24,9 @@ export default defineConfig({
           // Migrates the template database once per run (packages/db/src/testing.ts).
           globalSetup: ['test/integration-setup.ts'],
         },
+      },
+      {
+        test: { name: 'live', include: include('live'), testTimeout: 30_000, hookTimeout: 60_000 },
       },
     ],
   },

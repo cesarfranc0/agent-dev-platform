@@ -21,7 +21,7 @@ const ALLOWED_INTERNAL: Record<string, string[]> = {
   '@adp/core': ['@adp/contracts'],
   '@adp/db': ['@adp/contracts'],
   '@adp/evals': [],
-  '@adp/github': [],
+  '@adp/github': ['@adp/core'],
 };
 
 const root = resolve(import.meta.dirname, '..');

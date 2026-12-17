@@ -84,6 +84,16 @@ export interface GitHubClient {
   findPullRequestByHead(repo: RepoRef, branch: string): Promise<PullRequest | null>;
 }
 
+/**
+ * - not_found:    the repository, issue, branch or commit doesn't exist, or the
+ *                 token can't see it (GitHub answers 404 for both)
+ * - conflict:     GitHub refused because of current state (409/422): the branch
+ *                 exists, a PR exists, there are no commits to propose
+ * - branch_moved: the branch no longer points at the expected parent commit
+ * - unauthorized: the token is missing, invalid, expired or lacks a permission
+ * - rate_limited: wait retryAfterMs, then retry
+ * - unavailable:  GitHub or the network failed; safe to retry with backoff
+ */
 export const GITHUB_ERROR_KINDS = [
   'not_found',
   'conflict',

@@ -1,0 +1,27 @@
+name: Nightly
+
+# Checks that need real external services, so they stay out of the PR checks.
+on:
+  schedule:
+    - cron: '17 6 * * *' # daily, 06:17 UTC (off the hour, when GitHub Actions is busiest)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  github-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The shared GitHubClient suite against github.com, on adp-github-suite.
+      # ADP_SUITE_TOKEN: fine-grained PAT limited to that one repository.
+      - run: npm run test:live
+        env:
+          GITHUB_TOKEN: ${{ secrets.ADP_SUITE_TOKEN }}

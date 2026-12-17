@@ -22,6 +22,7 @@
     "test:unit": "vitest run --project unit",
     "test:contract": "vitest run --project contract",
     "test:integration": "vitest run --project integration",
+    "test:live": "vitest run --project live",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test:unit && npm run test:contract && npm run test:integration"
   },
   "devDependencies": {

@@ -10,12 +10,12 @@ This is a record of what actually happened on the Agent-First Developer Platform
 
 ## Current state
 
-- Phase 0 (platform foundation) is done: workspace, CI, contracts, database, eval cases and lifecycle templates. See [001](docs/lifecycle/001-platform-foundation.md).
-- Phase 1 has started: `@adp/github` has the `GitHubClient` interface, an in-memory fake and a behavior suite both implementations must pass. See [002](docs/lifecycle/002-github-integration.md).
-- Nothing calls the real GitHub API or runs an agent yet.
-- A plain-language overview of the project is kept in [`docs/overview/project-overview.html`](docs/overview/project-overview.html) and republished after every push.
-- Next: F1.1b (Octokit client, error mapping, retries, recorded fixtures).
+- Phase 0 (platform foundation) is done. See [001](docs/lifecycle/001-platform-foundation.md).
+- F1.1 is done: `@adp/github` has a fake and a real Octokit client, and both pass the same behavior suite. The real one runs nightly against [`adp-github-suite`](https://github.com/cesarfranc0/adp-github-suite). See [002](docs/lifecycle/002-github-integration.md).
+- No agent runs yet, and nothing writes to the demo repo yet.
+- A plain-language overview is kept in [`docs/overview/project-overview.html`](docs/overview/project-overview.html) and republished after every push.
+- Next: F1.2 (repository registration).
 
 ## Key decisions
 
-- See "Decisions made during review" in [000](docs/lifecycle/000-project-definition.md). ADRs: [0001 modular monolith](docs/adr/0001-modular-monolith.md), [0002 Zod as contract source](docs/adr/0002-zod-as-contract-source.md).
+- See "Decisions made during review" in [000](docs/lifecycle/000-project-definition.md). ADRs: [0001 modular monolith](docs/adr/0001-modular-monolith.md), [0002 Zod as contract source](docs/adr/0002-zod-as-contract-source.md), [0003 fine-grained token now, GitHub App later](docs/adr/0003-pat-now-github-app-later.md).
