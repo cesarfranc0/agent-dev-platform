@@ -22,12 +22,20 @@ export type Repository = {
 
 export type Issue = {
   number: number;
+  /** GitHub's global id for the issue; stable across transfers between repositories. */
+  nodeId: string;
   title: string;
   /** GitHub returns null for an empty body; normalized to ''. Untrusted text. */
   body: string;
   state: 'open' | 'closed';
   labels: string[];
   author: string;
+  /**
+   * The author's relationship to the repository: OWNER, MEMBER, COLLABORATOR,
+   * CONTRIBUTOR, FIRST_TIME_CONTRIBUTOR, FIRST_TIMER or NONE. A trust signal
+   * for later prompt-injection defenses (Phase 11), not a permission.
+   */
+  authorAssociation: string;
   url: string;
 };
 

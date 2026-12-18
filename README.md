@@ -19,6 +19,7 @@ Copy `.env.example` to `.env` to run `npm run db:migrate` against the developmen
 
 ```sh
 npm run adp -- repo add cesarfranc0/adp-demo-repo
+npm run adp -- tasks sync cesarfranc0/adp-demo-repo   # open issues become tasks
 ```
 
 `npm run verify` stops at the first failing step. CI runs the same command on every pull request.

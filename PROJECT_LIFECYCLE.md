@@ -7,15 +7,17 @@ This is a record of what actually happened on the Agent-First Developer Platform
 | 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06              | done        | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing                                                                            |
 | 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → 2026-12-07 | done        | Phase 0: scaffold and CI, contracts (16 tools, 41 errors), Postgres schema (14 tables, append-only audit), demo repo with 4 validated eval cases, lifecycle templates |
 | 2     | [002-github-integration.md](docs/lifecycle/002-github-integration.md)   | 2026-12-13 →            | in progress | F1.1a `GitHubClient` interface, in-memory fake and shared behavior suite                                                                                              |
+| 3     | [003-task-model.md](docs/lifecycle/003-task-model.md)                   | 2026-12-18 →            | in progress | F1.3a issue sync into tasks with snapshots, status rules and audit                                                                                                    |
 
 ## Current state
 
 - Phase 0 (platform foundation) is done. See [001](docs/lifecycle/001-platform-foundation.md).
 - F1.1 is done: `@adp/github` has a fake and a real Octokit client, and both pass the same behavior suite. The real one runs nightly against [`adp-github-suite`](https://github.com/cesarfranc0/adp-github-suite). See [002](docs/lifecycle/002-github-integration.md).
 - F1.2 is done: `npm run adp -- repo add owner/name` registers a repository and its approved commands (argv arrays, allowlisted executables). The demo repo is registered locally.
+- F1.3a is done: `npm run adp -- tasks sync owner/name` turns open issues into tasks with fixed, hashed snapshots; the 4 demo issues are 4 tasks locally. See [003](docs/lifecycle/003-task-model.md).
 - No agent runs yet, and nothing writes to the demo repo yet.
 - A plain-language overview is kept in [`docs/overview/project-overview.html`](docs/overview/project-overview.html) and republished after every push.
-- Next: F1.3 (issue ingestion into tasks).
+- Next: F1.3b (task and issue tool handlers).
 
 ## Key decisions
 

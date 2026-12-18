@@ -68,6 +68,8 @@ export class FakeGitHub implements GitHubClient {
     this.nextNumber = Math.max(this.nextNumber, number + 1);
     const full: Issue = {
       number,
+      nodeId: `I_fake_${this.repo.id}_${number}`,
+      authorAssociation: 'OWNER',
       body: '',
       state: 'open',
       labels: [],
@@ -87,6 +89,13 @@ export class FakeGitHub implements GitHubClient {
     const sha = this.store(tree, head, 'External push');
     this.branches.set(branch, sha);
     return sha;
+  }
+
+  /** Changes an issue in place, as a GitHub user editing or closing it would. */
+  updateIssue(number: number, changes: Partial<Omit<Issue, 'number' | 'nodeId'>>): void {
+    const issue = this.issues.get(number);
+    if (!issue) throw new Error(`no issue #${number}`);
+    Object.assign(issue, changes);
   }
 
   /** Files at a branch head, for assertions. */
