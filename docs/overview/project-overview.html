@@ -123,7 +123,7 @@
     <p class="lede">A platform on top of GitHub that lets one AI coding agent take a GitHub issue all the way to a verified pull request, using a small set of typed, permission-checked tools. Agent code only ever runs in throwaway sandboxes, every action is recorded, and a human always merges.</p>
     <div class="meta">
       <span class="chip wip">Phase 1 in progress</span>
-      <span>Last updated 2026-12-17</span>
+      <span>Last updated 2026-12-18</span>
       <span>main @ <a href="https://github.com/cesarfranc0/agent-dev-platform/commit/9fcd79e">9fcd79e</a> + PR #10</span>
     </div>
   </header>
@@ -260,10 +260,10 @@ flowchart TB
       <table>
         <thead><tr><th>Test suite</th><th>Count</th><th>What it covers</th></tr></thead>
         <tbody>
-          <tr><td>Unit</td><td class="num">251</td><td>Logic, package boundaries, docs consistency</td></tr>
-          <tr><td>Contract</td><td class="num">162</td><td>Tool and error schemas stay stable; the fake GitHub behaves like the real one</td></tr>
+          <tr><td>Unit</td><td class="num">253</td><td>Logic, package boundaries, docs consistency</td></tr>
+          <tr><td>Contract</td><td class="num">163</td><td>Tool and error schemas stay stable; the fake GitHub behaves like the real one</td></tr>
           <tr><td>Integration</td><td class="num">23</td><td>Database rules against a real Postgres</td></tr>
-          <tr><td>Live (nightly)</td><td class="num">15</td><td>The real GitHub client against github.com</td></tr>
+          <tr><td>Live (nightly)</td><td class="num">16</td><td>The real GitHub client against github.com</td></tr>
           <tr><td>Eval cases</td><td class="num">4 / 4</td><td>Answer keys fail on the bug and pass on the fix</td></tr>
         </tbody>
       </table>
@@ -287,7 +287,7 @@ flowchart TB
     <span class="eyebrow">Updates</span>
     <h2>What changed, push by push</h2>
     <ul class="log">
-      <li class="pending"><span class="when">2026-12-17 · PR #10 · in review</span><strong>F1.1b Real GitHub client</strong><span class="muted">Octokit client with error mapping, read-only retries and secret-free logging; passes the behavior suite against real GitHub. Found and fixed a check that GitHub's few-second lag made meaningless.</span></li>
+      <li class="pending"><span class="when">2026-12-17 · PR #10 · in review</span><strong>F1.1b Real GitHub client</strong><span class="muted">Octokit client with error mapping, read-only retries and secret-free logging; passes the behavior suite against real GitHub. Found and fixed a check that GitHub's few-second lag made meaningless. First CodeRabbit review: 4 of 5 findings fixed, 1 deferred to F3.6.</span></li>
       <li><span class="when">2026-12-13 · PR #9</span><strong>F1.1a GitHub interface, fake and behavior suite</strong><span class="muted">One interface for all GitHub calls, an in-memory fake, and a suite both the fake and the real client must pass. Phase 1 begins.</span></li>
       <li><span class="when">2026-12-07 · PR #8</span><strong>F0.5 Lifecycle and decision-record templates</strong><span class="muted">Templates, a test that keeps the docs index honest, and a CI reminder when code changes without a lifecycle entry. Completes Phase 0.</span></li>
       <li><span class="when">2026-12-07 · PR #7</span><strong>F0.4 Demo repository and eval cases</strong><span class="muted">Public demo repo with 3 seeded bugs and a control case; hidden answer-key tests validated in Docker.</span></li>
