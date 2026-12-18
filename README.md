@@ -41,4 +41,4 @@ More packages are added by the roadmap feature that first needs them.
 
 ## Test naming
 
-Test files end in `.unit.test.ts`, `.contract.test.ts` or `.integration.test.ts`. Each category runs on its own, for example `npm run test:unit`.
+Test files end in `.unit.test.ts`, `.contract.test.ts` or `.integration.test.ts`. Each category runs on its own, for example `npm run test:unit`. Files ending in `.live.test.ts` call real external services: `npm run test:live` needs `GITHUB_TOKEN` (see `.env.example`), and runs nightly in CI, never in `verify`.

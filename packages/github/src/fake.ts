@@ -156,8 +156,11 @@ export class FakeGitHub implements GitHubClient {
     if (!headSha || !baseSha) throw new GitHubError('conflict', 'Head or base branch not found');
     if (headSha === baseSha)
       throw new GitHubError('conflict', `No commits between ${pr.base} and ${pr.head}`);
-    if (this.pulls.some((p) => p.head === pr.head && p.state === 'open'))
-      throw new GitHubError('conflict', `A pull request already exists for ${pr.head}`);
+    if (this.pulls.some((p) => p.head === pr.head && p.base === pr.base && p.state === 'open'))
+      throw new GitHubError(
+        'conflict',
+        `A pull request already exists for ${pr.head} into ${pr.base}`,
+      );
 
     while (this.issues.has(this.nextNumber) || this.prNumbers.has(this.nextNumber))
       this.nextNumber++;

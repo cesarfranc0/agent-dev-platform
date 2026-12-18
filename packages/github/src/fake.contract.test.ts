@@ -8,11 +8,13 @@ describeGitHubClient('FakeGitHub', () => {
     repo,
     files: { 'README.md': '# demo\n' },
     issues: [{ title: 'Login fails for uppercase emails' }],
+    pullRequestNumbers: [2],
   });
   return {
     client,
     repo,
     defaultBranch: 'main',
     knownIssue: { number: 1, title: 'Login fails for uppercase emails' },
+    knownPullRequest: 2,
   };
 });

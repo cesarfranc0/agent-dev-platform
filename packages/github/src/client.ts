@@ -76,14 +76,34 @@ export interface GitHubClient {
   /**
    * Creates one commit on `branch` and moves the branch to it, only if the
    * branch still points at `parentSha` (otherwise 'branch_moved'). Never forces.
+   *
+   * Known gap (Octokit client): if someone force-rewinds the branch to an
+   * ancestor of `parentSha` during the call, the final update is still a
+   * fast-forward and succeeds. Closing it needs an atomic expected-head update
+   * (GraphQL createCommitOnBranch); revisited in F3.6.
    */
   createCommitFromFiles(repo: RepoRef, commit: NewCommit): Promise<Commit>;
-  /** Throws 'conflict' if an open PR for `head` exists or head has no new commits. */
+  /**
+   * Throws 'conflict' if an open PR from `head` into the same `base` exists, or
+   * head has no new commits. (GitHub enforces this atomically; a second PR from
+   * the same head into a *different* base is allowed. The platform only ever
+   * targets the default branch.)
+   */
   openPullRequest(repo: RepoRef, pr: NewPullRequest): Promise<PullRequest>;
-  /** The open PR whose head is `branch`, or null. Used to make PR creation idempotent. */
+  /** An open PR whose head is `branch` (the oldest, if several), or null. Used to make PR creation idempotent. */
   findPullRequestByHead(repo: RepoRef, branch: string): Promise<PullRequest | null>;
 }
 
+/**
+ * - not_found:    the repository, issue, branch or commit doesn't exist, or the
+ *                 token can't see it (GitHub answers 404 for both)
+ * - conflict:     GitHub refused because of current state (409/422): the branch
+ *                 exists, a PR exists, there are no commits to propose
+ * - branch_moved: the branch no longer points at the expected parent commit
+ * - unauthorized: the token is missing, invalid, expired or lacks a permission
+ * - rate_limited: wait retryAfterMs, then retry
+ * - unavailable:  GitHub or the network failed; safe to retry with backoff
+ */
 export const GITHUB_ERROR_KINDS = [
   'not_found',
   'conflict',
