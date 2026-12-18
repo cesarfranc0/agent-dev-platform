@@ -12,13 +12,24 @@ import { RegistrationError, registerRepository } from './register-repository.ts'
 const USAGE = `Usage: npm run adp -- repo add <owner/name> [--commands '<json>']`;
 
 export async function main(argv: string[]): Promise<number> {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: { commands: { type: 'string' } },
-  });
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: { commands: { type: 'string' } },
+    });
+  } catch (error) {
+    // Unknown option, or --commands without a value: a usage error, not a crash.
+    console.error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`);
+    return 2;
+  }
+  const { positionals, values } = parsed;
+  // Exactly three words. A stray extra argument (say, JSON without --commands)
+  // must not be dropped silently: registration would succeed with the defaults,
+  // and registering again later is a no-op that wouldn't correct it.
   const [group, action, fullName] = positionals;
-  if (group !== 'repo' || action !== 'add' || !fullName) {
+  if (positionals.length !== 3 || group !== 'repo' || action !== 'add' || !fullName) {
     console.error(USAGE);
     return 2;
   }

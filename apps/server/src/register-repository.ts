@@ -42,7 +42,11 @@ export async function registerRepository(
   const ref = parseFullName(input.fullName);
 
   // Validate before calling GitHub: a bad config never gets near the database.
-  const parsed = RepositoryCommandsSchema.safeParse(input.commands ?? DEFAULT_NODE_NPM_COMMANDS);
+  // Defaults only when no commands were given at all. An explicit null goes to
+  // the schema and is rejected, never silently replaced.
+  const parsed = RepositoryCommandsSchema.safeParse(
+    input.commands === undefined ? DEFAULT_NODE_NPM_COMMANDS : input.commands,
+  );
   if (!parsed.success) {
     throw new RegistrationError('invalid_commands', z.prettifyError(parsed.error));
   }
@@ -100,8 +104,9 @@ export async function registerRepository(
       return { created: true, repository: inserted };
     });
   } catch (error) {
-    // Same owner/name, different GitHub id: the old repository was deleted or
-    // renamed and another took its name. A human must sort that out.
+    // Same owner/name (compared case-insensitively, as GitHub does), different
+    // GitHub id: the old repository was deleted or renamed and another took
+    // its name. A human must sort that out.
     if (pgErrorCode(error) === PG.UNIQUE_VIOLATION) {
       throw new RegistrationError(
         'name_taken',

@@ -69,7 +69,8 @@ export const repositories = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    unique('repositories_owner_name_unique').on(t.owner, t.name),
+    // GitHub treats owner/name case-insensitively ('Demo/Service' is 'demo/service').
+    uniqueIndex('repositories_owner_name_unique').on(sql`lower(${t.owner})`, sql`lower(${t.name})`),
     check('repositories_ecosystem_check', sql`${t.ecosystem} in ('node-npm')`),
   ],
 );

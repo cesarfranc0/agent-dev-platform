@@ -262,9 +262,9 @@ flowchart TB
       <table>
         <thead><tr><th>Test suite</th><th>Count</th><th>What it covers</th></tr></thead>
         <tbody>
-          <tr><td>Unit</td><td class="num">282</td><td>Logic, package boundaries, docs consistency</td></tr>
+          <tr><td>Unit</td><td class="num">289</td><td>Logic, package boundaries, docs consistency</td></tr>
           <tr><td>Contract</td><td class="num">163</td><td>Tool and error schemas stay stable; the fake GitHub behaves like the real one</td></tr>
-          <tr><td>Integration</td><td class="num">29</td><td>Database rules and repository registration against a real Postgres</td></tr>
+          <tr><td>Integration</td><td class="num">31</td><td>Database rules and repository registration against a real Postgres</td></tr>
           <tr><td>Live (nightly)</td><td class="num">16</td><td>The real GitHub client against github.com</td></tr>
           <tr><td>Eval cases</td><td class="num">4 / 4</td><td>Answer keys fail on the bug and pass on the fix</td></tr>
         </tbody>
@@ -289,7 +289,7 @@ flowchart TB
     <span class="eyebrow">Updates</span>
     <h2>What changed, push by push</h2>
     <ul class="log">
-      <li class="pending"><span class="when">2026-12-18 · PR #11 · in review</span><strong>F1.2 Repository registration</strong><span class="muted">An operator command registers a GitHub repository and the exact commands allowed to run in its sandbox. Shell strings and unknown programs are refused.</span></li>
+      <li class="pending"><span class="when">2026-12-18 · PR #11 · in review</span><strong>F1.2 Repository registration</strong><span class="muted">An operator command registers a GitHub repository and the exact commands allowed to run in its sandbox. Shell strings and unknown programs are refused. CodeRabbit review: 4 findings, all fixed.</span></li>
       <li><span class="when">2026-12-17 · PR #10</span><strong>F1.1b Real GitHub client</strong><span class="muted">Octokit client with error mapping, read-only retries and secret-free logging; passes the behavior suite against real GitHub. Found and fixed a check that GitHub's few-second lag made meaningless. First CodeRabbit review: 4 of 5 findings fixed, 1 deferred to F3.6.</span></li>
       <li><span class="when">2026-12-13 · PR #9</span><strong>F1.1a GitHub interface, fake and behavior suite</strong><span class="muted">One interface for all GitHub calls, an in-memory fake, and a suite both the fake and the real client must pass. Phase 1 begins.</span></li>
       <li><span class="when">2026-12-07 · PR #8</span><strong>F0.5 Lifecycle and decision-record templates</strong><span class="muted">Templates, a test that keeps the docs index honest, and a CI reminder when code changes without a lifecycle entry. Completes Phase 0.</span></li>

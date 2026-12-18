@@ -97,6 +97,12 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
   - The command line only shows errors by default. A GitHub 404 used to print a raw JSON log line above the readable message. `LOG_LEVEL=info` still shows every call.
   - Registering again with _different_ commands is still a no-op. Changing commands should be its own explicit operator action, added when needed.
   - The actor id is `operator`, since v1 has a single operator.
+- **CodeRabbit review:** 4 findings, all fixed, each proven by reverting the fix.
+  - A stray extra argument (JSON without `--commands`) was silently dropped, so the repo was registered with default commands, and registering again wouldn't correct it. Now exactly three positional arguments are required.
+  - `--commands 'null'` fell back to the defaults (`??` treats null as missing). Now defaults apply only when commands are omitted.
+  - `--commands` without a value, or an unknown option, crashed the argument parser instead of printing usage. Now that's a usage error with exit code 2.
+  - GitHub names are case-insensitive, but the uniqueness constraint wasn't. Migration 0003 replaces it with a unique index on `lower(owner), lower(name)`. I proved it by making the migration case-sensitive, which failed the new test.
+  - New tests: 7 unit tests for command-line usage errors and 2 integration tests (case-insensitive names, explicit null).
 - **Learned:** a fake can be wrong in ways the behavior suite never looks at. The id rule never mattered until a caller stored ids.
 
 ## Next step

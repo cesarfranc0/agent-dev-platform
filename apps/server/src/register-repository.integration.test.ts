@@ -110,4 +110,25 @@ describe('registerRepository', () => {
     );
     expect(await problemOf(result)).toBe('name_taken');
   });
+
+  it('compares names the way GitHub does, ignoring case', async () => {
+    await register();
+    const recreated = new FakeGitHub({
+      repo: { owner: 'DEMO', name: github.repo.name.toUpperCase() },
+      id: github.repo.id + 2,
+    });
+    const result = registerRepository(
+      { db, github: recreated },
+      { fullName: fullName().toUpperCase(), actorId: 'operator' },
+    );
+    expect(await problemOf(result)).toBe('name_taken');
+  });
+
+  it('rejects explicit null commands instead of using the defaults', async () => {
+    const result = registerRepository(
+      { db, github },
+      { fullName: fullName(), actorId: 'operator', commands: null },
+    );
+    expect(await problemOf(result)).toBe('invalid_commands');
+  });
 });
