@@ -23,6 +23,8 @@ type StoredCommit = { tree: Map<string, string>; parent: string | null; message:
 
 export type FakeGitHubSeed = {
   repo: RepoRef;
+  /** GitHub's numeric id. Defaults to a stable hash of owner/name. */
+  id?: number;
   defaultBranch?: string;
   private?: boolean;
   /** Files of the initial commit on the default branch. */
@@ -46,7 +48,7 @@ export class FakeGitHub implements GitHubClient {
 
   constructor(seed: FakeGitHubSeed) {
     this.repo = {
-      id: 1000 + seed.repo.name.length,
+      id: seed.id ?? parseInt(hash(`${seed.repo.owner}/${seed.repo.name}`).slice(0, 8), 16),
       owner: seed.repo.owner,
       name: seed.repo.name,
       defaultBranch: seed.defaultBranch ?? 'main',

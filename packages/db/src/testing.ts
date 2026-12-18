@@ -76,21 +76,8 @@ export async function createTestDatabase(
 }
 
 /** The PostgreSQL error code (e.g. 23505 unique_violation) of a failed query, if any. */
-export function pgErrorCode(error: unknown): string | undefined {
-  // Drizzle wraps driver errors; the pg error may be the error itself or its cause.
-  for (let e: unknown = error; e && typeof e === 'object'; e = (e as { cause?: unknown }).cause) {
-    const code = (e as { code?: unknown }).code;
-    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) return code;
-  }
-  return undefined;
-}
-
-export const PG = {
-  UNIQUE_VIOLATION: '23505',
-  FOREIGN_KEY_VIOLATION: '23503',
-  CHECK_VIOLATION: '23514',
-  INSUFFICIENT_PRIVILEGE: '42501',
-} as const;
+// Moved to client.ts in F1.2 (runtime code needs them too); re-exported for tests.
+export { pgErrorCode, PG } from './client.ts';
 
 // ── Factories: insert valid rows with sensible defaults ─────────────────────
 let counter = 0;

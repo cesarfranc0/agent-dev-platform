@@ -72,6 +72,33 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
 - Every GitHub call is logged without secrets. Only GETs are retried, and failures arrive as a small set of kinds the tools can act on.
 - Remaining limitations: no tarball download yet (F2.3), no GitHub App (F5.3), the token is renewed by hand every 90 days, and the force-rewind race in `createCommitFromFiles` (F3.6).
 
+### 2026-12-18 — F1.2 Repository registration (PR #11)
+
+- **Implemented:**
+  - `RepositoryCommandsSchema` in `@adp/contracts`: commands are argv arrays only, the executable must be `npm`, `npx` or `node`, the names are `test`, `lint` and `typecheck`, and `test` is required. Arguments are non-empty with no control characters, and there are at most 20. The `get_repository` contract, the `COMMAND_NOT_CONFIGURED` error and the database column type now share this definition. The generated agent docs didn't change, and no migration was needed.
+  - `apps/server`, the composition root from PLAN §D, with `registerRepository`. It validates the commands, then reads the repository from GitHub, then inserts with `ON CONFLICT DO NOTHING` on GitHub's id and writes the `repository.registered` audit event in the same transaction. Registering again returns the existing record. If the name was taken by a different GitHub repository, the error is `name_taken`.
+  - `npm run adp -- repo add owner/name [--commands '<json>']`, the operator command line.
+  - `pgErrorCode` and `PG` moved from the test helpers into `@adp/db`, because runtime code needs them now.
+- **Verified with the real command** against the local database and github.com:
+  - `cesarfranc0/adp-demo-repo` is registered (GitHub id 1487887597) with one audit event.
+  - Registering again prints "Already registered".
+  - `{"test": "npm test; curl evil"}` is rejected as not an array, and `["npm test; curl evil"]` is rejected with "argv arrays only, never a shell string".
+  - A repository the token can't see is reported clearly.
+- **Tests added:**
+  - 16 unit tests for the commands schema, covering a shell string, `sh -c`, `bash`, `curl`, an absolute path, an empty argv, a newline, an unknown name and a missing `test`.
+  - 10 unit tests for owner/name parsing.
+  - 6 integration tests: registration with its audit event, the second-time no-op, three registrations at once, a shell string rejected before GitHub is called, an unknown repository, and a taken name.
+  - 1 unit test for fake repository ids.
+- **Proven by breaking:** removing `ON CONFLICT DO NOTHING` failed the no-op and concurrency tests. Removing the executable allowlist failed 6 schema tests. Skipping the audit insert failed 3 integration tests.
+- **Problems encountered:**
+  - `FakeGitHub` (F1.1a) gave every repository the id `1000 + name length`, so `service-0` through `service-9` all collided, and the concurrency test saw "already registered". Ids are now a stable hash of `owner/name`, and seeds can set one explicitly.
+  - The local `.env` had only `GITHUB_TOKEN`; the database URLs from `.env.example` were added.
+- **Decisions:**
+  - The command line only shows errors by default. A GitHub 404 used to print a raw JSON log line above the readable message. `LOG_LEVEL=info` still shows every call.
+  - Registering again with _different_ commands is still a no-op. Changing commands should be its own explicit operator action, added when needed.
+  - The actor id is `operator`, since v1 has a single operator.
+- **Learned:** a fake can be wrong in ways the behavior suite never looks at. The id rule never mattered until a caller stored ids.
+
 ## Next step
 
-F1.2: repository registration, a CLI script that records a GitHub repository and its approved commands in the `repositories` table.
+F1.3: issue ingestion. Sync a registered repository's open issues into the `tasks` table, idempotently, with each issue body snapshotted as untrusted text.

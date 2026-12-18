@@ -44,3 +44,11 @@ export {
   renderToolsJson,
   renderToolsMarkdown,
 } from './generate.ts';
+export {
+  ALLOWED_EXECUTABLES,
+  ArgvSchema,
+  COMMAND_KEYS,
+  DEFAULT_NODE_NPM_COMMANDS,
+  RepositoryCommandsSchema,
+} from './repository-commands.ts';
+export type { CommandKey, RepositoryCommands } from './repository-commands.ts';

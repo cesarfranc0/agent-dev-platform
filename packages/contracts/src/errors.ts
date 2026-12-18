@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { COMMAND_KEYS } from './repository-commands.ts';
 import { TOOL_NAMES, type ToolName } from './tool-names.ts';
 
 /**
@@ -64,7 +65,7 @@ function defineError<S extends z.ZodType>(spec: ErrorSpec<S>): ErrorSpec<S> {
 const path = z.string();
 const sha256 = z.string();
 const logTail = z.string();
-const command = z.enum(['test', 'lint', 'typecheck']);
+const command = z.enum(COMMAND_KEYS);
 
 export const ERROR_CATALOG = {
   // ── Common to every tool ──
