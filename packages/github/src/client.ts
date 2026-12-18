@@ -76,11 +76,21 @@ export interface GitHubClient {
   /**
    * Creates one commit on `branch` and moves the branch to it, only if the
    * branch still points at `parentSha` (otherwise 'branch_moved'). Never forces.
+   *
+   * Known gap (Octokit client): if someone force-rewinds the branch to an
+   * ancestor of `parentSha` during the call, the final update is still a
+   * fast-forward and succeeds. Closing it needs an atomic expected-head update
+   * (GraphQL createCommitOnBranch); revisited in F3.6.
    */
   createCommitFromFiles(repo: RepoRef, commit: NewCommit): Promise<Commit>;
-  /** Throws 'conflict' if an open PR for `head` exists or head has no new commits. */
+  /**
+   * Throws 'conflict' if an open PR from `head` into the same `base` exists, or
+   * head has no new commits. (GitHub enforces this atomically; a second PR from
+   * the same head into a *different* base is allowed. The platform only ever
+   * targets the default branch.)
+   */
   openPullRequest(repo: RepoRef, pr: NewPullRequest): Promise<PullRequest>;
-  /** The open PR whose head is `branch`, or null. Used to make PR creation idempotent. */
+  /** An open PR whose head is `branch` (the oldest, if several), or null. Used to make PR creation idempotent. */
   findPullRequestByHead(repo: RepoRef, branch: string): Promise<PullRequest | null>;
 }
 

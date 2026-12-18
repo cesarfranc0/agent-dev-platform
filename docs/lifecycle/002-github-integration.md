@@ -47,7 +47,7 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
 - **Tests added:**
   - 24 unit tests: the error-mapping table, retry rules, the commit steps including both race windows, issue normalization, and the token never appearing in logs or in a fully logged error.
   - 2 new suite tests with a fixture pull request.
-  - The live suite passes 15/15 against github.com.
+  - The live suite passes 16/16 against github.com (15, plus one added after review).
 - **Verified:** each break failed the right test.
   - Retrying POSTs failed the unit test.
   - A missing token failed the live run instead of skipping it.
@@ -57,14 +57,20 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
 - **Decisions:**
   - `unauthorized` covers both 401 (bad token) and a plain 403 (missing permission). Both need a human to fix the token, and retrying never helps.
   - Network failures and 5xx errors are not retried for POSTs. The request may have succeeded, and repeating it could create a second commit or PR. The tool layer will make those calls idempotent instead (F3.6).
+- **CodeRabbit review** (the first one on this repo; it skips automatic reviews on open-source repos with under 10 stars, so it was triggered with `@coderabbitai review`). 5 findings, 4 fixed, each proven by reverting the fix:
+  - The live cleanup removed every `agent/suite-*` branch and PR, so an overlapping local and nightly run could delete each other's work. Now each run has a unique prefix and only removes its own resources, plus leftovers from runs started over an hour ago. PRs from forks are never touched. Checked live with a planted "other run" branch, which survived, and a two-hour-old leftover, which was removed.
+  - Paginated requests logged the full URL with its query string, not a route. Now the bare path is logged. I confirmed the old behavior with a failing test first.
+  - Every 422 on the final ref update became `branch_moved`. Now it does so only if the branch really moved; otherwise the original conflict is rethrown.
+  - GitHub allows a second open PR from the same head into a _different_ base, which the contract said was a conflict. The contract now matches GitHub (one open PR per head and base, enforced atomically by GitHub), and a new suite test proves the fake and GitHub agree.
+  - **Deferred:** if someone force-rewinds the branch to an ancestor of the parent during the ~1 s commit, the final fast-forward still succeeds. Closing that needs an atomic expected-head update (GraphQL `createCommitOnBranch`), a different API for the whole commit flow. That's recorded on the interface and revisited in F3.6, where commits become a tool. Agents can't force-push, so a human would have to do it mid-commit.
 - **Not yet done:** the `ADP_SUITE_TOKEN` secret, which is needed before the nightly run can pass.
 - **Learned:** a check that passes when the code is broken is worse than no check. Breaking things on purpose found a check that real GitHub's timing made meaningless, and only the real service could show it.
 
 ## Feature summary (F1.1)
 
-- `@adp/github` gives one `GitHubClient` with a fake and an Octokit implementation, and both pass the same 15-test behavior suite.
+- `@adp/github` gives one `GitHubClient` with a fake and an Octokit implementation, and both pass the same 16-test behavior suite.
 - Every GitHub call is logged without secrets. Only GETs are retried, and failures arrive as a small set of kinds the tools can act on.
-- Remaining limitations: no tarball download yet (F2.3), no GitHub App (F5.3), and the token is renewed by hand every 90 days.
+- Remaining limitations: no tarball download yet (F2.3), no GitHub App (F5.3), the token is renewed by hand every 90 days, and the force-rewind race in `createCommitFromFiles` (F3.6).
 
 ## Next step
 

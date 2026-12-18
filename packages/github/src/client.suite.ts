@@ -9,6 +9,13 @@ import { isGitHubError, type GitHubClient, type GitHubErrorKind, type RepoRef } 
 // The suite only uses the interface, creates uniquely named branches, and never
 // deletes anything, so it can run repeatedly against a real repository.
 
+/**
+ * Every branch this process creates starts with this prefix, so a run's
+ * cleanup can tell its own branches from another run's, even when a local run
+ * and the nightly run overlap.
+ */
+export const SUITE_RUN_PREFIX = `agent/suite-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
 export type SuiteContext = {
   client: GitHubClient;
   repo: RepoRef;
@@ -39,7 +46,7 @@ export function describeGitHubClient(
   describe(`GitHubClient behavior: ${name}`, () => {
     let ctx: SuiteContext;
     let n = 0;
-    const branchName = () => `agent/suite-${Date.now().toString(36)}-${n++}`;
+    const branchName = () => `${SUITE_RUN_PREFIX}-${n++}`;
     const missingRepo = () => ({ ...ctx.repo, name: `${ctx.repo.name}-does-not-exist` });
 
     /** A new branch off the default branch, plus its starting sha. */
@@ -169,6 +176,21 @@ export function describeGitHubClient(
 
         expect(await ctx.client.findPullRequestByHead(ctx.repo, branch)).toEqual(pr);
         await expectKind(open(branch), 'conflict');
+      });
+
+      it('allows the same head into a different base, as GitHub does', async () => {
+        const { branch: otherBase } = await newBranch();
+        const { branch, base } = await newBranch();
+        await commit(branch, base);
+        await open(branch);
+        const second = await ctx.client.openPullRequest(ctx.repo, {
+          head: branch,
+          base: otherBase,
+          title: 'test: suite pull request into another base',
+          body: 'Opened by the GitHubClient behavior suite.',
+          draft: true,
+        });
+        expect(second.base).toBe(otherBase);
       });
 
       it('never treats a new pull request as an issue', async () => {

@@ -1,7 +1,7 @@
 import { createLogger } from '@adp/core';
 import { Octokit } from '@octokit/rest';
 import { afterAll } from 'vitest';
-import { describeGitHubClient } from './client.suite.ts';
+import { describeGitHubClient, SUITE_RUN_PREFIX } from './client.suite.ts';
 import { createOctokitGitHub, loadGitHubToken } from './octokit.ts';
 
 // The shared behavior suite against real GitHub, on a throwaway repository.
@@ -28,20 +28,31 @@ describeGitHubClient('Octokit against github.com', () => ({
   knownPullRequest: 9, // fixture/open-pull-request, kept open on purpose
 }));
 
-// Leave the repository as we found it: close suite PRs, delete suite branches
-// (including ones left behind by an earlier run that crashed).
+// Leave the repository as we found it. Remove what this run created, plus
+// leftovers from runs that started over an hour ago (a crashed run never cleans
+// up). Never touch another live run's branches, or pull requests from forks.
 afterAll(async () => {
   const octokit = new Octokit({ auth: token, userAgent: 'agent-dev-platform' });
   const params = { owner: repo.owner, repo: repo.name };
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  const ours = (branch: string) => {
+    if (branch.startsWith(`${SUITE_RUN_PREFIX}-`)) return true;
+    const started = /^agent\/suite-([0-9a-z]+)-/.exec(branch)?.[1];
+    return started !== undefined && parseInt(started, 36) < hourAgo;
+  };
+
   const pulls = await octokit.paginate(octokit.rest.pulls.list, { ...params, state: 'open' });
-  for (const pr of pulls.filter((p) => p.head.ref.startsWith('agent/suite-'))) {
-    await octokit.rest.pulls.update({ ...params, pull_number: pr.number, state: 'closed' });
+  for (const pr of pulls) {
+    const fromThisRepo = pr.head.repo?.full_name === `${repo.owner}/${repo.name}`;
+    if (fromThisRepo && ours(pr.head.ref)) {
+      await octokit.rest.pulls.update({ ...params, pull_number: pr.number, state: 'closed' });
+    }
   }
   const refs = await octokit.paginate(octokit.rest.git.listMatchingRefs, {
     ...params,
     ref: 'heads/agent/suite-',
   });
-  for (const ref of refs) {
+  for (const ref of refs.filter((r) => ours(r.ref.replace(/^refs\/heads\//, '')))) {
     await octokit.rest.git.deleteRef({ ...params, ref: ref.ref.replace(/^refs\//, '') });
   }
 }, 60_000);

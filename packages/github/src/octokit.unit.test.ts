@@ -181,6 +181,26 @@ describe('createCommitFromFiles', () => {
   });
 });
 
+describe('createCommitFromFiles, a 422 that is not a race', () => {
+  it('rethrows the conflict when the branch did not move', async () => {
+    const REF = 'GET /repos/demo/service/git/ref/heads/agent/x';
+    const ref: Reply = { status: 200, body: { object: { sha: SHA('a') } } };
+    const { client } = stubGitHub({
+      [REF]: [ref],
+      [`GET /repos/demo/service/git/commits/${SHA('a')}`]: [
+        { status: 200, body: { sha: SHA('a'), tree: { sha: SHA('t') } } },
+      ],
+      'POST /repos/demo/service/git/trees': [{ status: 201, body: { sha: SHA('n') } }],
+      'POST /repos/demo/service/git/commits': [{ status: 201, body: { sha: SHA('c') } }],
+      'PATCH /repos/demo/service/git/refs/heads/agent/x': [
+        { status: 422, body: { message: 'Validation Failed' } },
+      ],
+    });
+    const commit = { branch: 'agent/x', parentSha: SHA('a'), message: 'm', files: [] };
+    expect(await kindOf(client.createCommitFromFiles(repo, commit))).toBe('conflict');
+  });
+});
+
 describe('issues', () => {
   const issue = (extra: object) => ({
     number: 1,
@@ -228,6 +248,15 @@ describe('token handling', () => {
       },
     ]);
     expect(lines.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('logs paginated requests without the host or query string', async () => {
+    const { client, lines } = stubGitHub({
+      'GET /repos/demo/service/issues': [{ status: 200, body: [] }],
+    });
+    await client.listOpenIssues(repo);
+    const route = (JSON.parse(lines[0]!) as { route: string }).route;
+    expect(route).toBe('/repos/demo/service/issues');
   });
 
   it('keeps the token out of errors, even when the error is logged in full', async () => {

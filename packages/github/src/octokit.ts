@@ -17,8 +17,9 @@ import {
 // it is a GET, and converts failures into GitHubError. Methods never see raw
 // HTTP errors, and no method can skip the logging or the mapping.
 //
-// The token is only handed to Octokit. Log lines carry the route template
-// ('/repos/{owner}/{repo}'), never headers, and Octokit redacts the
+// The token is only handed to Octokit. Log lines carry the route: the template
+// ('/repos/{owner}/{repo}') for single requests, the bare path for paginated
+// ones. Never the host, the query string or headers. Octokit redacts the
 // authorization header in the request it attaches to errors.
 
 export type OctokitGitHubOptions = {
@@ -113,7 +114,8 @@ export function createOctokitGitHub(options: OctokitGitHubOptions): GitHubClient
 
   octokit.hook.wrap('request', async (request, endpoint) => {
     const method = endpoint.method;
-    const route = endpoint.url;
+    // octokit.paginate passes an absolute URL with a query string; keep the path.
+    const route = endpoint.url.startsWith('http') ? new URL(endpoint.url).pathname : endpoint.url;
     const maxAttempts = method === 'GET' ? attempts : 1;
     for (let attempt = 1; ; attempt++) {
       const started = performance.now();
@@ -273,9 +275,13 @@ export function createOctokitGitHub(options: OctokitGitHubOptions): GitHubClient
           force: false,
         });
       } catch (error) {
-        // Not a fast-forward: someone pushed between our check and our update.
-        if (isGitHubError(error, 'conflict'))
-          throw branchMoved(commit, await getBranchSha(repo, commit.branch));
+        // A 422 here usually means "not a fast-forward": someone pushed between
+        // our check and our update. GitHub also uses 422 for other validation
+        // failures, so only report branch_moved if the branch really moved.
+        if (isGitHubError(error, 'conflict')) {
+          const actual = await getBranchSha(repo, commit.branch);
+          if (actual !== commit.parentSha) throw branchMoved(commit, actual);
+        }
         throw error;
       }
       return { sha: created.sha, treeSha: tree.sha };
