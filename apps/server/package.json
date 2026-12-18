@@ -1,0 +1,17 @@
+{
+  "name": "@adp/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@adp/contracts": "0.0.0",
+    "@adp/core": "0.0.0",
+    "@adp/db": "0.0.0",
+    "@adp/github": "0.0.0",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  }
+}

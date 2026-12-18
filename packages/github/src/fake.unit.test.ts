@@ -59,6 +59,13 @@ describe('FakeGitHub', () => {
     expect(gh.filesAt('agent/x')['src/auth.ts']).toBe('human edit');
   });
 
+  it('gives different repositories different ids, and the same repository the same id', () => {
+    const id = (name: string) => new FakeGitHub({ repo: { owner: 'demo', name } }).repo.id;
+    expect(id('service-1')).not.toBe(id('service-2'));
+    expect(id('service-1')).toBe(id('service-1'));
+    expect(new FakeGitHub({ repo, id: 42 }).repo.id).toBe(42);
+  });
+
   it('skips numbers already used by pull requests when seeding issues', () => {
     const gh = seed();
     expect(gh.addIssue({ title: 'second' }).number).toBe(3);

@@ -123,22 +123,22 @@
     <p class="lede">A platform on top of GitHub that lets one AI coding agent take a GitHub issue all the way to a verified pull request, using a small set of typed, permission-checked tools. Agent code only ever runs in throwaway sandboxes, every action is recorded, and a human always merges.</p>
     <div class="meta">
       <span class="chip wip">Phase 1 in progress</span>
-      <span>Last updated 2026-12-17</span>
-      <span>main @ <a href="https://github.com/cesarfranc0/agent-dev-platform/commit/9fcd79e">9fcd79e</a> + PR #10</span>
+      <span>Last updated 2026-12-18</span>
+      <span>main @ <a href="https://github.com/cesarfranc0/agent-dev-platform/commit/8afe923">8afe923</a> + PR #11</span>
     </div>
   </header>
 
   <section class="now" aria-label="Where the project is right now">
     <span class="eyebrow">Right now</span>
     <div class="now-grid">
-      <div><span class="muted">In review</span><strong>F1.1b real GitHub client (PR #10)</strong></div>
+      <div><span class="muted">In review</span><strong>F1.2 repository registration (PR #11)</strong></div>
       <div><span class="muted">Phase 0</span><strong>Complete</strong></div>
-      <div><span class="muted">Next up</span><strong>F1.2 repository registration</strong></div>
+      <div><span class="muted">Next up</span><strong>F1.3 issues become tasks</strong></div>
       <div><span class="muted">Target</span><strong>M3 portfolio cut</strong></div>
     </div>
     <div style="display:grid;gap:6px">
-      <div class="meta" style="justify-content:space-between"><span>Progress toward M1 (first PR opened by a scripted agent)</span><span>6 of 24 features</span></div>
-      <div class="bar" role="img" aria-label="6 of 24 M1 features done"><i style="width:25%"></i></div>
+      <div class="meta" style="justify-content:space-between"><span>Progress toward M1 (first PR opened by a scripted agent)</span><span>7 of 24 features</span></div>
+      <div class="bar" role="img" aria-label="7 of 24 M1 features done"><i style="width:29.2%"></i></div>
     </div>
   </section>
 
@@ -210,6 +210,7 @@ flowchart TB
           <tr><td>A retried commit can't create two commits</td><td>One successful call per idempotency key (database index)</td><td><span class="chip done">built</span></td></tr>
           <tr><td>History can't be rewritten</td><td>Append-only audit log (trigger blocks update, delete, truncate)</td><td><span class="chip done">built</span></td></tr>
           <tr><td>Errors tell the agent what to do next</td><td>Error catalog: stable code, retryable flag, suggested next tool</td><td><span class="chip done">built</span></td></tr>
+          <tr><td>Only the operator decides what may run in a sandbox</td><td>Approved commands are argv arrays (never shell strings) from an allowlist of executables, set at registration; agents can only ask for a command by name</td><td><span class="chip done">built</span></td></tr>
           <tr><td>A leaked GitHub token can't touch the platform's own code</td><td>Fine-grained token limited to two repos, four permissions, 90 days (checked: write to the platform repo is refused)</td><td><span class="chip done">built</span></td></tr>
           <tr><td>A retry never creates a second commit or PR</td><td>Only read requests are retried automatically; writes fail and are retried by the tool layer with an idempotency key</td><td><span class="chip wip">partly built</span></td></tr>
           <tr><td>Nothing reaches <code>main</code> without a human</td><td>No merge tool, <code>agent/*</code> branches only, GitHub branch protection</td><td><span class="chip wip">partly built</span></td></tr>
@@ -249,6 +250,7 @@ flowchart TB
         <tbody>
           <tr><td><code>@adp/contracts</code></td><td>Every agent-facing shape defined once in Zod: 16 tools, 41 error codes. JSON Schema and agent docs are generated from it, and CI fails if they go stale.</td></tr>
           <tr><td><code>@adp/db</code></td><td>PostgreSQL 18 schema with 14 tables and 3 migrations. Each test file gets its own database. CI fails if the schema and migrations drift.</td></tr>
+          <tr><td><code>apps/server</code></td><td>The operator command line. <code>repo add owner/name</code> registers a repository and its approved commands, exactly once even if run twice at the same moment, with an audit record. The demo repo is registered.</td></tr>
           <tr><td><code>@adp/github</code></td><td>One interface for every GitHub call, with a real client and an in-memory fake. Both pass the same behavior suite; the real one runs it nightly against a <a href="https://github.com/cesarfranc0/adp-github-suite">throwaway repo</a>. Every call is logged without secrets, and only reads are retried.</td></tr>
           <tr><td><code>@adp/evals</code></td><td>4 eval cases (3 bugs, 1 "should refuse" control) with hidden answer-key tests, each proven valid inside Docker.</td></tr>
           <tr><td><code>@adp/core</code></td><td>Structured JSON logger that redacts tokens, passwords and keys.</td></tr>
@@ -260,10 +262,10 @@ flowchart TB
       <table>
         <thead><tr><th>Test suite</th><th>Count</th><th>What it covers</th></tr></thead>
         <tbody>
-          <tr><td>Unit</td><td class="num">251</td><td>Logic, package boundaries, docs consistency</td></tr>
-          <tr><td>Contract</td><td class="num">162</td><td>Tool and error schemas stay stable; the fake GitHub behaves like the real one</td></tr>
-          <tr><td>Integration</td><td class="num">23</td><td>Database rules against a real Postgres</td></tr>
-          <tr><td>Live (nightly)</td><td class="num">15</td><td>The real GitHub client against github.com</td></tr>
+          <tr><td>Unit</td><td class="num">289</td><td>Logic, package boundaries, docs consistency</td></tr>
+          <tr><td>Contract</td><td class="num">163</td><td>Tool and error schemas stay stable; the fake GitHub behaves like the real one</td></tr>
+          <tr><td>Integration</td><td class="num">31</td><td>Database rules and repository registration against a real Postgres</td></tr>
+          <tr><td>Live (nightly)</td><td class="num">16</td><td>The real GitHub client against github.com</td></tr>
           <tr><td>Eval cases</td><td class="num">4 / 4</td><td>Answer keys fail on the bug and pass on the fix</td></tr>
         </tbody>
       </table>
@@ -287,7 +289,8 @@ flowchart TB
     <span class="eyebrow">Updates</span>
     <h2>What changed, push by push</h2>
     <ul class="log">
-      <li class="pending"><span class="when">2026-12-17 · PR #10 · in review</span><strong>F1.1b Real GitHub client</strong><span class="muted">Octokit client with error mapping, read-only retries and secret-free logging; passes the behavior suite against real GitHub. Found and fixed a check that GitHub's few-second lag made meaningless.</span></li>
+      <li class="pending"><span class="when">2026-12-18 · PR #11 · in review</span><strong>F1.2 Repository registration</strong><span class="muted">An operator command registers a GitHub repository and the exact commands allowed to run in its sandbox. Shell strings and unknown programs are refused. CodeRabbit review: 4 findings, all fixed.</span></li>
+      <li><span class="when">2026-12-17 · PR #10</span><strong>F1.1b Real GitHub client</strong><span class="muted">Octokit client with error mapping, read-only retries and secret-free logging; passes the behavior suite against real GitHub. Found and fixed a check that GitHub's few-second lag made meaningless. First CodeRabbit review: 4 of 5 findings fixed, 1 deferred to F3.6.</span></li>
       <li><span class="when">2026-12-13 · PR #9</span><strong>F1.1a GitHub interface, fake and behavior suite</strong><span class="muted">One interface for all GitHub calls, an in-memory fake, and a suite both the fake and the real client must pass. Phase 1 begins.</span></li>
       <li><span class="when">2026-12-07 · PR #8</span><strong>F0.5 Lifecycle and decision-record templates</strong><span class="muted">Templates, a test that keeps the docs index honest, and a CI reminder when code changes without a lifecycle entry. Completes Phase 0.</span></li>
       <li><span class="when">2026-12-07 · PR #7</span><strong>F0.4 Demo repository and eval cases</strong><span class="muted">Public demo repo with 3 seeded bugs and a control case; hidden answer-key tests validated in Docker.</span></li>

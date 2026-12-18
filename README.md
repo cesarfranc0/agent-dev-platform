@@ -15,7 +15,11 @@ npm run db:up    # starts Postgres in Docker (needs a container runtime, e.g. Or
 npm run verify   # typecheck → lint → format check → unit → contract → integration tests
 ```
 
-Copy `.env.example` to `.env` to run `npm run db:migrate` against the development database.
+Copy `.env.example` to `.env` to run `npm run db:migrate` against the development database. To register a repository the platform may work on (an operator action; it needs `GITHUB_TOKEN`):
+
+```sh
+npm run adp -- repo add cesarfranc0/adp-demo-repo
+```
 
 `npm run verify` stops at the first failing step. CI runs the same command on every pull request.
 
@@ -23,6 +27,7 @@ Copy `.env.example` to `.env` to run `npm run db:migrate` against the developmen
 
 | Path                 | What lives there                                                           |
 | -------------------- | -------------------------------------------------------------------------- |
+| `apps/server`        | Composition root; for now the operator command line (`npm run adp`)        |
 | `packages/core`      | Pure domain logic and shared utilities (logger for now)                    |
 | `packages/contracts` | Agent-facing schemas: tools, errors, scopes, run states                    |
 | `packages/db`        | Postgres schema, migrations and test-database helpers                      |

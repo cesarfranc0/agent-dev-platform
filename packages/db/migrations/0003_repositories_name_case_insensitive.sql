@@ -1,0 +1,2 @@
+ALTER TABLE "repositories" DROP CONSTRAINT "repositories_owner_name_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "repositories_owner_name_unique" ON "repositories" USING btree (lower("owner"),lower("name"));

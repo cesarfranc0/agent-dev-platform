@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { COMMAND_KEYS } from './repository-commands.ts';
 import { TOOL_NAMES } from './tool-names.ts';
 import {
   ACTIVE_RUN_STATES,
@@ -145,7 +146,7 @@ export const getRepository = defineTool({
     full_name: z.string(),
     default_branch: z.string(),
     ecosystem: z.literal('node-npm'),
-    approved_commands: z.array(z.enum(['test', 'lint', 'typecheck'])),
+    approved_commands: z.array(z.enum(COMMAND_KEYS)),
     your_scopes: z.array(z.enum(SCOPES)),
   }),
   requiredScopes: ['repo:read'],

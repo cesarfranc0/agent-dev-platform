@@ -12,9 +12,10 @@ This is a record of what actually happened on the Agent-First Developer Platform
 
 - Phase 0 (platform foundation) is done. See [001](docs/lifecycle/001-platform-foundation.md).
 - F1.1 is done: `@adp/github` has a fake and a real Octokit client, and both pass the same behavior suite. The real one runs nightly against [`adp-github-suite`](https://github.com/cesarfranc0/adp-github-suite). See [002](docs/lifecycle/002-github-integration.md).
+- F1.2 is done: `npm run adp -- repo add owner/name` registers a repository and its approved commands (argv arrays, allowlisted executables). The demo repo is registered locally.
 - No agent runs yet, and nothing writes to the demo repo yet.
 - A plain-language overview is kept in [`docs/overview/project-overview.html`](docs/overview/project-overview.html) and republished after every push.
-- Next: F1.2 (repository registration).
+- Next: F1.3 (issue ingestion into tasks).
 
 ## Key decisions
 

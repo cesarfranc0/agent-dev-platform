@@ -1,4 +1,10 @@
-import { ACTIVE_RUN_STATES, RUN_STATES, SCOPES, TASK_STATUSES } from '@adp/contracts';
+import {
+  ACTIVE_RUN_STATES,
+  RUN_STATES,
+  SCOPES,
+  TASK_STATUSES,
+  type RepositoryCommands,
+} from '@adp/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   bigint,
@@ -58,12 +64,13 @@ export const repositories = pgTable(
     defaultBranch: text('default_branch').notNull(),
     ecosystem: text('ecosystem').notNull().default('node-npm'),
     /** Approved commands as argv arrays, e.g. {"test": ["npx", "vitest", "run"]}. Operator-controlled. */
-    commands: jsonb('commands').$type<Record<string, string[]>>().notNull(),
+    commands: jsonb('commands').$type<RepositoryCommands>().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
-    unique('repositories_owner_name_unique').on(t.owner, t.name),
+    // GitHub treats owner/name case-insensitively ('Demo/Service' is 'demo/service').
+    uniqueIndex('repositories_owner_name_unique').on(sql`lower(${t.owner})`, sql`lower(${t.name})`),
     check('repositories_ecosystem_check', sql`${t.ecosystem} in ('node-npm')`),
   ],
 );
