@@ -204,6 +204,8 @@ describe('createCommitFromFiles, a 422 that is not a race', () => {
 describe('issues', () => {
   const issue = (extra: object) => ({
     number: 1,
+    node_id: 'I_kwDOabc',
+    author_association: 'OWNER',
     title: 'Bug',
     body: null,
     state: 'open',

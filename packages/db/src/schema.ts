@@ -141,6 +141,14 @@ export const tasks = pgTable(
     /** The issue body as it was when synced, so runs and evals see fixed text. */
     bodySnapshot: text('body_snapshot').notNull(),
     bodySha256: text('body_sha256').notNull(),
+    labels: text('labels')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** OWNER, MEMBER, NONE…: how the author relates to the repository (untrusted-input signal). */
+    authorAssociation: text('author_association').notNull(),
+    authorLogin: text('author_login').notNull(),
+    issueUrl: text('issue_url').notNull(),
     snapshotAt: timestamp('snapshot_at', { withTimezone: true }).notNull(),
     status: text('status', { enum: TASK_STATUSES }).notNull().default('OPEN'),
     createdAt: createdAt(),

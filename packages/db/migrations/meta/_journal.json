@@ -29,6 +29,13 @@
       "when": 1797575168238,
       "tag": "0003_repositories_name_case_insensitive",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797575847505,
+      "tag": "0004_task_issue_metadata",
+      "breakpoints": true
     }
   ]
 }

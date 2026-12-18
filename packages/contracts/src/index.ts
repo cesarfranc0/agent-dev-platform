@@ -35,6 +35,7 @@ export type {
   RunState,
   Scope,
   SideEffect,
+  TaskStatus,
   ToolDefinition,
 } from './tool-definition.ts';
 export * from './tools.ts';

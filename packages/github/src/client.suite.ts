@@ -87,6 +87,8 @@ export function describeGitHubClient(
         const issue = await ctx.client.getIssue(ctx.repo, ctx.knownIssue.number);
         expect(issue).toMatchObject({ ...ctx.knownIssue, state: 'open' });
         expect(typeof issue.body).toBe('string');
+        expect(issue.nodeId).toMatch(/\S/);
+        expect(issue.authorAssociation).toMatch(/^[A-Z_]+$/);
         expect(issue.url).toContain(`/issues/${ctx.knownIssue.number}`);
       });
 

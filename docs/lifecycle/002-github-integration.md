@@ -107,4 +107,4 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
 
 ## Next step
 
-F1.3: issue ingestion. Sync a registered repository's open issues into the `tasks` table, idempotently, with each issue body snapshotted as untrusted text.
+F1.3 (issue ingestion) is recorded in its own file, [003-task-model.md](003-task-model.md), as the roadmap says. This file continues with F1.4 (branch creation) and F1.5 (commits and pull requests).
