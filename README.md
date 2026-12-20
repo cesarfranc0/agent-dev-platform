@@ -32,6 +32,7 @@ npm run adp -- tasks sync cesarfranc0/adp-demo-repo   # open issues become tasks
 | `packages/core`      | Pure domain logic and shared utilities (logger for now)                    |
 | `packages/contracts` | Agent-facing schemas: tools, errors, scopes, run states                    |
 | `packages/db`        | Postgres schema, migrations and test-database helpers                      |
+| `packages/tools`     | One handler per agent tool (wired to agents in Phase 3)                    |
 | `packages/github`    | `GitHubClient` interface and in-memory fake                                |
 | `packages/evals`     | Eval case schema and loader                                                |
 | `evals/cases`        | Eval cases: hidden oracle tests and reference fixes                        |
