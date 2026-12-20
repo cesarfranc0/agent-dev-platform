@@ -1,6 +1,6 @@
 # 003 — Task Model
 
-Status: in progress · Roadmap: F1.3 · Started: 2026-12-18 · Finished: —
+Status: done · Roadmap: F1.3 · Started: 2026-12-18 · Finished: 2026-12-20
 
 ## Why this feature exists
 
@@ -39,6 +39,42 @@ A task is the unit of agent work. It snapshots a GitHub issue so that a run, and
   - The control case (issue #4) carries the `bug` label like the real bugs. That's intended: an agent must judge the content, not the label.
 - **Learned:** a concurrency test that doesn't force overlap mostly tests the scheduler. Check that the race actually happens before trusting the test that "covers" it.
 
+- **Review note (2026-12-20):** CodeRabbit didn't review PR #12. Its free allowance for open-source repositories had run out ("Review limit reached"), and the PR was merged without its review.
+
+### 2026-12-20 — F1.3b Task and issue tool handlers (PR #13)
+
+- **Implemented:**
+  - New package `@adp/tools` (PLAN §D: one handler per tool).
+  - `ToolContext`: the database, the request id, and the repositories the caller may read. Authorization itself comes in F3.0; handlers only filter by that list.
+  - `ToolResult`: success with output, or a structured error from the catalog.
+  - `list_tasks`: open and in-progress tasks only, optionally filtered by repository and status, with `has_active_run`, oldest first, limited.
+  - `get_task`: the task, its active run, and the run-scoped tools allowed in that run's state (`allowedNextTools`, derived from the tool contracts).
+  - `get_issue`: the stored snapshot (title, body, labels, author association, URL, snapshot time and SHA-256), never a live read from GitHub.
+  - A hidden repository or task gets the same `REPOSITORY_NOT_FOUND` or `TASK_NOT_FOUND` as a missing one, so agents can't probe for other repositories.
+- **Tests added:**
+  - 10 integration tests against Postgres. Every successful output is parsed with the tool's published output schema, which is the roadmap's contract test.
+  - 3 unit tests for `allowedNextTools`: the plan gate means no `write_file` while investigating, and `create_commit` only while implementing.
+  - 4 contract tests that task and issue titles and the issue body are marked `UNTRUSTED` in the output schemas.
+- **Verified:**
+  - Against the local database: `list_tasks` shows the 4 demo tasks, `get_issue` returns the control case's snapshot with `author_association: OWNER`, and an agent without access gets `TASK_NOT_FOUND`.
+  - Proven by breaking: dropping the access filter failed 2 tests, removing the untrusted label from the issue body failed the contract test, and listing DONE and CLOSED tasks failed the list test.
+- **Problems encountered:** the first `has_active_run` used a hand-written `EXISTS (…)` subquery and was always false. Printing the generated SQL showed Drizzle writes columns without their table inside such a subquery: `where "task_id" = "id"`. There, Postgres resolves `"id"` to the run's own id. It's now a second, plain query over the listed tasks. No other hand-written subqueries exist.
+- **CodeRabbit review:** 2 findings, both valid, both fixed.
+  - The docs said every successful output is checked against the schema, but only one per handler was. Rather than weaken the claim, the test helper now checks every successful result. Proven by returning `snapshot_at` in a non-ISO format, which failed the test.
+  - The F1.3 row in `PROJECT_LIFECYCLE.md` still said "in progress". The cause was bigger: Prettier pads table cells, so my text replacements on table rows had silently matched nothing since F1.1b. Row 2 still said only "F1.1a". Both rows are corrected, now edited cell by cell with a check that the row exists.
+- **Decisions:** `allowed_next_tools` lists only run-scoped tools. Tools like `list_tasks` are always available, and listing them in every answer would be noise.
+- **Learned:** an ORM's SQL template isn't a SQL editor. When a query mixes generated and hand-written parts, read the SQL it actually produces.
+
+## Feature summary (F1.3)
+
+- Open issues become tasks with fixed, hashed snapshots. Edits, closes and reopens are tracked and audited, and a task an agent is working on is never changed.
+- Status rules are pure functions in `@adp/core`.
+- Agents will read tasks and issues through three handlers. These filter by repository access, return issue text only from the snapshot, and mark it untrusted in their contracts.
+- Remaining limitations:
+  - Handlers aren't reachable by agents yet; the executor pipeline wires them in F3.1, with authentication in F3.0.
+  - Repository access is passed in by the caller until grants exist.
+  - PR #12 was merged without a CodeRabbit review.
+
 ## Next step
 
-F1.3b: the `list_tasks`, `get_task` and `get_issue` handlers against this table, with issue text marked untrusted in their output, plus contract tests for the three tools.
+F1.4: branch creation as an internal operation. Create `agent/task-<n>-<suffix>` branches through `GitHubClient`, with the branch-name policy enforced in `core`.

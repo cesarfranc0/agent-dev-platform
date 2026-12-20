@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { COMMON_ERRORS } from './tool-definition.ts';
 import { TOOL_NAMES } from './tool-names.ts';
-import { TOOL_DEFINITIONS } from './tools.ts';
+import { getIssue, getTask, listTasks, TOOL_DEFINITIONS } from './tools.ts';
 
 // Rules every tool must follow (docs/notes/F0.2b-approach.md). Agents rely on
 // them, so they are contract tests rather than conventions.
@@ -52,5 +53,28 @@ describe.each(byName)('tool %s', (_name, tool) => {
     if (tool.requiredScopes.every((s) => readOnlyScopes.includes(s))) {
       expect(tool.sideEffects).toEqual([]);
     }
+  });
+});
+
+describe('untrusted text', () => {
+  // Text written by GitHub users reaches agents only through fields marked
+  // UNTRUSTED, so an agent (and its prompt) can tell data from instructions.
+  type Node = { properties?: Record<string, Node>; items?: Node; [key: string]: unknown };
+  /** The JSON Schema node at a path of property names, stepping into array items. */
+  const field = (schema: z.ZodType, path: readonly string[]) =>
+    path.reduce<Node>(
+      (node, key) => (node.items ?? node).properties![key]!,
+      z.toJSONSchema(schema, { io: 'output' }) as Node,
+    );
+
+  it.each([
+    ['list_tasks', ['tasks', 'title'], listTasks.output],
+    ['get_task', ['issue', 'title'], getTask.output],
+    ['get_issue', ['title'], getIssue.output],
+    ['get_issue', ['body'], getIssue.output],
+  ] as const)('%s marks %j as untrusted', (_tool, path, schema) => {
+    const node = field(schema, path);
+    expect(node['untrusted']).toBe(true);
+    expect(String(node['description'])).toMatch(/^UNTRUSTED:/);
   });
 });
