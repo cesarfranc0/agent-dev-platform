@@ -128,6 +128,9 @@ export async function insertTask(
       title: `Issue ${n}`,
       bodySnapshot: 'Steps to reproduce…',
       bodySha256: 'a'.repeat(64),
+      authorAssociation: 'OWNER',
+      authorLogin: 'octocat',
+      issueUrl: `https://github.com/demo-owner/demo-repo/issues/${n}`,
       snapshotAt: new Date(),
       ...overrides,
     })

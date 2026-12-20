@@ -157,6 +157,8 @@ export function createOctokitGitHub(options: OctokitGitHubOptions): GitHubClient
 
   type RawIssue = {
     number: number;
+    node_id: string;
+    author_association?: string;
     title: string;
     body?: string | null;
     state: string;
@@ -167,6 +169,8 @@ export function createOctokitGitHub(options: OctokitGitHubOptions): GitHubClient
   };
   const toIssue = (raw: RawIssue): Issue => ({
     number: raw.number,
+    nodeId: raw.node_id,
+    authorAssociation: raw.author_association ?? 'NONE', // least trust when GitHub omits it
     title: raw.title,
     body: raw.body ?? '',
     state: raw.state === 'closed' ? 'closed' : 'open',

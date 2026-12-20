@@ -54,7 +54,9 @@ erDiagram
     text id PK "task_…"
     text repository_id FK
     int issue_number "unique per repository"
-    text body_snapshot "fixed text for runs and evals"
+    text body_snapshot "fixed text for runs and evals; untrusted"
+    text body_sha256
+    text author_association "OWNER, MEMBER, NONE…"
     text status
   }
   agent_runs {
