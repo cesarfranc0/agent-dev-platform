@@ -59,6 +59,9 @@ A task is the unit of agent work. It snapshots a GitHub issue so that a run, and
   - Against the local database: `list_tasks` shows the 4 demo tasks, `get_issue` returns the control case's snapshot with `author_association: OWNER`, and an agent without access gets `TASK_NOT_FOUND`.
   - Proven by breaking: dropping the access filter failed 2 tests, removing the untrusted label from the issue body failed the contract test, and listing DONE and CLOSED tasks failed the list test.
 - **Problems encountered:** the first `has_active_run` used a hand-written `EXISTS (…)` subquery and was always false. Printing the generated SQL showed Drizzle writes columns without their table inside such a subquery: `where "task_id" = "id"`. There, Postgres resolves `"id"` to the run's own id. It's now a second, plain query over the listed tasks. No other hand-written subqueries exist.
+- **CodeRabbit review:** 2 findings, both valid, both fixed.
+  - The docs said every successful output is checked against the schema, but only one per handler was. Rather than weaken the claim, the test helper now checks every successful result. Proven by returning `snapshot_at` in a non-ISO format, which failed the test.
+  - The F1.3 row in `PROJECT_LIFECYCLE.md` still said "in progress". The cause was bigger: Prettier pads table cells, so my text replacements on table rows had silently matched nothing since F1.1b. Row 2 still said only "F1.1a". Both rows are corrected, now edited cell by cell with a check that the row exists.
 - **Decisions:** `allowed_next_tools` lists only run-scoped tools. Tools like `list_tasks` are always available, and listing them in every answer would be noise.
 - **Learned:** an ORM's SQL template isn't a SQL editor. When a query mixes generated and hand-written parts, read the SQL it actually produces.
 

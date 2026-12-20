@@ -6,8 +6,8 @@ This is a record of what actually happened on the Agent-First Developer Platform
 | ----- | ----------------------------------------------------------------------- | ----------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0     | [000-project-definition.md](docs/lifecycle/000-project-definition.md)   | 2026-12-06              | done        | Plan written and approved; hosted target, private demo repo, Claude API, 1–2 h/week pacing                                                                            |
 | 1     | [001-platform-foundation.md](docs/lifecycle/001-platform-foundation.md) | 2026-12-06 → 2026-12-07 | done        | Phase 0: scaffold and CI, contracts (16 tools, 41 errors), Postgres schema (14 tables, append-only audit), demo repo with 4 validated eval cases, lifecycle templates |
-| 2     | [002-github-integration.md](docs/lifecycle/002-github-integration.md)   | 2026-12-13 →            | in progress | F1.1a `GitHubClient` interface, in-memory fake and shared behavior suite                                                                                              |
-| 3     | [003-task-model.md](docs/lifecycle/003-task-model.md)                   | 2026-12-18 →            | in progress | F1.3a issue sync into tasks with snapshots, status rules and audit                                                                                                    |
+| 2     | [002-github-integration.md](docs/lifecycle/002-github-integration.md)   | 2026-12-13 →            | in progress | F1.1 GitHub adapter (fake + Octokit client, live suite against github.com); F1.2 repository registration                                                              |
+| 3     | [003-task-model.md](docs/lifecycle/003-task-model.md)                   | 2026-12-18 → 2026-12-20 | done        | F1.3 issues become tasks (snapshots, status rules, audit) and the task/issue tool handlers                                                                            |
 
 ## Current state
 
