@@ -1,16 +1,8 @@
-import { ACTIVE_RUN_STATES } from '@adp/contracts';
 import { agentBranchCandidates, agentBranchViolation, type Logger } from '@adp/core';
-import {
-  agentRuns,
-  auditEvents,
-  PG,
-  pgErrorCode,
-  repositories,
-  tasks,
-  type Database,
-} from '@adp/db';
+import { agentRuns, auditEvents, PG, pgErrorCode, type Database } from '@adp/db';
 import { isGitHubError, type GitHubClient, type RepoRef } from '@adp/github';
 import { and, eq, isNull } from 'drizzle-orm';
+import { branchRecorded, loadRun, requireActive, RunOperationError, type Run } from './runs.ts';
 
 // Branch creation for a run (ROADMAP F1.4). An internal operation, not an agent
 // tool: start_run (F3.3) calls it, so the agent never names a branch.
@@ -30,15 +22,6 @@ export type RunBranch = {
   created: boolean;
 };
 
-export class RunBranchError extends Error {
-  readonly problem: 'run_not_found' | 'run_not_active' | 'policy_violation' | 'no_free_name';
-  constructor(problem: RunBranchError['problem'], message: string) {
-    super(message);
-    this.name = 'RunBranchError';
-    this.problem = problem;
-  }
-}
-
 export async function createRunBranch(
   deps: { db: Database; github: GitHubClient; logger: Logger },
   input: { runId: string; requestId?: string },
@@ -47,15 +30,14 @@ export async function createRunBranch(
   const loaded = await loadRun(db, input.runId);
   const { repository, task } = loaded;
   let run = loaded.run;
-  if (!(ACTIVE_RUN_STATES as readonly string[]).includes(run.state)) {
-    throw new RunBranchError('run_not_active', `Run ${run.id} has ended (${run.state}).`);
-  }
+  requireActive(run);
 
   // Every name this run could get must pass the policy before anything happens.
   const candidates = agentBranchCandidates(task.issueNumber, run.id);
   for (const name of candidates) {
     const violation = agentBranchViolation(name, repository.defaultBranch);
-    if (violation) throw new RunBranchError('policy_violation', `Branch '${name}' ${violation}.`);
+    if (violation)
+      throw new RunOperationError('policy_violation', `Branch '${name}' ${violation}.`);
   }
   // Already finished (branch.created recorded): the branch is settled, even if
   // commits have moved its head since. Never touch GitHub or the reservation again.
@@ -122,30 +104,6 @@ export async function createRunBranch(
   return { branchName, baseSha, created };
 }
 
-type Run = typeof agentRuns.$inferSelect;
-type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
-
-/** True once the run's branch.created event exists: the branch is then settled. */
-async function branchRecorded(db: Database | Tx, runId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: auditEvents.id })
-    .from(auditEvents)
-    .where(and(eq(auditEvents.runId, runId), eq(auditEvents.action, 'branch.created')))
-    .limit(1);
-  return row !== undefined;
-}
-
-async function loadRun(db: Database, runId: string) {
-  const [row] = await db
-    .select({ run: agentRuns, task: tasks, repository: repositories })
-    .from(agentRuns)
-    .innerJoin(tasks, eq(tasks.id, agentRuns.taskId))
-    .innerJoin(repositories, eq(repositories.id, tasks.repositoryId))
-    .where(eq(agentRuns.id, runId));
-  if (!row) throw new RunBranchError('run_not_found', `Run ${runId} not found.`);
-  return row;
-}
-
 /**
  * Stores the first free candidate name on the run. Only replaces the name the
  * run had when it was read, so a concurrent attempt that already reserved one
@@ -179,5 +137,5 @@ async function reserve(
       // Another run holds this name; try the next one.
     }
   }
-  throw new RunBranchError('no_free_name', `Every branch name for run ${run.id} is taken.`);
+  throw new RunOperationError('no_free_name', `Every branch name for run ${run.id} is taken.`);
 }

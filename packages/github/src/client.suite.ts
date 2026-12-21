@@ -150,6 +150,27 @@ export function describeGitHubClient(
         const base = await ctx.client.getBranchSha(ctx.repo, ctx.defaultBranch);
         await expectKind(commit(branchName(), base), 'not_found');
       });
+
+      it('reads a commit back: parent, tree and exact message', async () => {
+        const { branch, base } = await newBranch();
+        const message = 'test: read back\n\nPlatform-Run: run_suite';
+        const created = await ctx.client.createCommitFromFiles(ctx.repo, {
+          branch,
+          parentSha: base,
+          files: [{ path: `suite/${branch.replaceAll('/', '-')}.txt`, content: 'y' }],
+          message,
+        });
+        expect(await ctx.client.getCommit(ctx.repo, created.sha)).toEqual({
+          sha: created.sha,
+          treeSha: created.treeSha,
+          parentShas: [base],
+          message,
+        });
+      });
+
+      it('reports an unknown commit as not_found', async () => {
+        await expectKind(ctx.client.getCommit(ctx.repo, '0'.repeat(39) + '1'), 'not_found');
+      });
     });
 
     describe('pull requests', () => {

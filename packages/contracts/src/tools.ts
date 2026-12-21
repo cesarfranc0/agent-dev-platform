@@ -26,8 +26,10 @@ const IdempotencyKey = z
   .string()
   .min(8)
   .max(128)
+  // Keys are stored and written into commit trailers, so no spaces or line breaks.
+  .regex(/^[A-Za-z0-9._:-]+$/, 'letters, digits, ".", "_", ":" and "-" only')
   .describe(
-    'Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action.',
+    'Any unique string you choose (letters, digits, ".", "_", ":", "-"). Retrying with the same key returns the original result instead of repeating the action.',
   );
 const Sha256 = z
   .string()

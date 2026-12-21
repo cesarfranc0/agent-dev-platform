@@ -133,6 +133,49 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
   - **Wording fixed, behavior kept (minor):** a branch at our base commit doesn't _prove_ an earlier attempt made it; someone with write access could create that exact name at that commit first. Telling them apart would need a lease or marker shared between attempts. That's not worth it here: the name holds random digits of a run id that existed only moments before, the content is exactly what we'd have created, and anyone with write access could push to the branch later anyway, which F1.5's parent check reports as `BRANCH_MOVED`. The code comment and approach notes now say "adopted", not "proves".
 - **Learned:** a UUIDv7's beginning is a clock, not randomness. "Short id" has to mean the end. And an idempotent operation needs a durable "done" marker: re-deriving "done" from the outside world breaks once that world moves on.
 
+### 2026-12-21 — F1.5a Commits through the GitHub API
+
+- **Why split F1.5:** commits and pull requests are each a session's work. F1.5a is the commit policy, the commit operation and its retries. F1.5b is the PR body, PR creation and the live PR on the demo repo.
+- **Implemented:**
+  - `core` commit policy, `commitPolicyViolations(files)`, which lists every violation, not just the first:
+    - Paths must be relative and normalized: no `..`, `.` or empty segments, no leading or trailing `/`, no backslashes or control characters, at most 1,024 characters.
+    - Nothing in `.git/` or `.gitmodules` (case-insensitive).
+    - Nothing in `.github/workflows/` or `.github/actions/` (case-insensitive). A pull request from a branch in the same repository runs that branch's workflows, with the repository's secrets.
+    - At most 50 files, 1 MiB per file and 5 MiB in total. Deletions don't count toward size, but path rules apply to them too.
+  - `createRunCommit({db, github, logger}, {runId, files, message, idempotencyKey})` in `@adp/tools`, the operation `create_commit` will call in F3.4. It only commits to the run's settled `agent/*` branch, always on top of the last commit the platform recorded for the run (or the base commit). If anyone else pushed, nothing is written and the problem is `branch_moved`.
+  - `GitHubClient.getCommit` (fake and Octokit), with 2 new suite tests. The live suite passes 18/18 against github.com, and GitHub returns the message byte for byte.
+  - Migration 0006: `commits.idempotency_key` with `UNIQUE (run_id, idempotency_key)`. It's `NOT NULL` without a default, which works because no database has commit rows yet.
+  - `RunBranchError` became `RunOperationError`, shared by the run operations in `runs.ts`.
+  - The idempotency key contract allows only letters, digits, `.`, `_`, `:` and `-`, because the key is written into commit trailers. Agent docs regenerated.
+- **How retries avoid duplicate commits:**
+  - A key with a recorded commit returns that commit without calling GitHub, even after the run ended.
+  - Every commit message ends with `Platform-Run: <run id>` and `Platform-Idempotency-Key: <key>`. If GitHub made the commit but the response was lost, the retry gets `branch_moved`. It reads the branch head, finds the same parent and the exact same message, and records that commit instead of making a new one.
+  - A failure before the branch moved (for example, the final ref update) leaves unreachable objects on GitHub and nothing else, so the retry simply commits.
+  - Recording uses `ON CONFLICT DO NOTHING` and writes the `commit.created` audit event in the same transaction, so three identical calls at once make one commit and one event.
+- **Deviation from the roadmap:** subtask 2 (comparing GitHub's tree hash with the sandbox's `git write-tree`) needs a sandbox. It moves to F3.4, where `create_commit` reads files from one. GitHub's tree hash is stored in `commits.tree_hash` now, so the comparison has a value to check.
+- **Verified live** on [`agent/task-1-46f638`](https://github.com/cesarfranc0/adp-demo-repo/commits/agent/task-1-46f638):
+  - A commit was sent straight to GitHub with the trailers, as if its response had been lost. `createRunCommit` with the same key recognized it (`created: false`, same sha) instead of committing again.
+  - A replay returned the record.
+  - A second key stacked a [second commit](https://github.com/cesarfranc0/adp-demo-repo/commit/64a534ab8b401712afbe40bfab82cc1df48db9b6) on the first.
+  - The test run was then marked abandoned.
+- **Tests added:**
+  - 37 unit tests for the commit policy, including exact size limits and one byte over.
+  - 2 contract tests: the new suite tests run against the fake.
+  - 13 integration tests: commit and audit; same key; a second commit stacked on the first; failure before the branch moved; lost response; someone else pushed; another key's lost commit isn't adopted; three identical calls at once; policy refusal before GitHub; empty change, unsettled branch and ended run; replay after the run ended; a key that could forge a trailer; the database constraint.
+  - 5 unit tests for the key format.
+- **Proven by breaking:** each of the following made at least one test fail:
+  - skipping the replay by key;
+  - never recognizing our own commit, or adopting a commit without comparing the message;
+  - removing `ON CONFLICT` (fails 5 out of 5 runs, thanks to the gated concurrency test written from the start);
+  - skipping the policy check, or the settled-branch check;
+  - always using the base commit as the parent;
+  - removing the workflows rule, or making the rules case-sensitive;
+  - removing the unique constraint from migration 0006.
+- **Known limitation:** suppose a commit with key A was lost, and the agent then sends key B before retrying A. B gets `branch_moved`, because the head is A's commit, not B's expected parent. Retrying A records it, and B then works. Agents are told to retry a failed call with the same key, so this only costs a retry.
+- **Decisions:**
+  - The commit policy doesn't yet know about the plan. "Lockfiles only if the plan lists them" belongs to the write tools (F3.4), which see the plan.
+  - Trailers make every platform commit traceable to its run on GitHub, which is useful beyond retries.
+
 ## Next step
 
-F1.3 (issue ingestion) is recorded in its own file, [003-task-model.md](003-task-model.md), as the roadmap says. Next here: F1.5, commits and pull requests through the GitHub API, with idempotency records and the commit policy (only `agent/*` branches, file limits, no `.github/workflows/*`).
+F1.3 (issue ingestion) is recorded in its own file, [003-task-model.md](003-task-model.md), as the roadmap says. Next here: F1.5b, pull requests: the body composer (agent text plus platform sections), creation that is safe to retry through `findPullRequestByHead`, the `pull_requests` record, and a live PR on the demo repo.

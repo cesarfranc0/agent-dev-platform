@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import {
   GitHubError,
   type Commit,
+  type CommitInfo,
   type GitHubClient,
   type Issue,
   type NewCommit,
@@ -140,6 +141,18 @@ export class FakeGitHub implements GitHubClient {
       throw new GitHubError('conflict', `Branch '${branch}' already exists`);
     if (!this.commits.has(sha)) throw new GitHubError('conflict', `Commit ${sha} does not exist`);
     this.branches.set(branch, sha);
+  }
+
+  async getCommit(repo: RepoRef, sha: string): Promise<CommitInfo> {
+    this.requireRepo(repo);
+    const stored = this.commits.get(sha);
+    if (!stored) throw new GitHubError('not_found', `Commit ${sha} not found`);
+    return {
+      sha,
+      treeSha: treeHash(stored.tree),
+      parentShas: stored.parent ? [stored.parent] : [],
+      message: stored.message,
+    };
   }
 
   async createCommitFromFiles(repo: RepoRef, commit: NewCommit): Promise<Commit> {

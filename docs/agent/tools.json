@@ -446,7 +446,8 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 128,
-            "description": "Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action."
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "description": "Any unique string you choose (letters, digits, \".\", \"_\", \":\", \"-\"). Retrying with the same key returns the original result instead of repeating the action."
           }
         },
         "required": [
@@ -1587,7 +1588,8 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 128,
-            "description": "Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action."
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "description": "Any unique string you choose (letters, digits, \".\", \"_\", \":\", \"-\"). Retrying with the same key returns the original result instead of repeating the action."
           }
         },
         "required": [
@@ -1681,7 +1683,8 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 128,
-            "description": "Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action."
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "description": "Any unique string you choose (letters, digits, \".\", \"_\", \":\", \"-\"). Retrying with the same key returns the original result instead of repeating the action."
           }
         },
         "required": [

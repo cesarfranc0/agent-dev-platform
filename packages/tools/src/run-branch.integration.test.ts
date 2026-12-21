@@ -11,7 +11,8 @@ import { GitHubError, type GitHubClient } from '@adp/github';
 import { FakeGitHub } from '@adp/github/testing';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createRunBranch, RunBranchError } from './run-branch.ts';
+import { createRunBranch } from './run-branch.ts';
+import { RunOperationError } from './runs.ts';
 
 // Branch creation against a real Postgres and the in-memory GitHub fake,
 // including the retries and collisions the operation has to survive.
@@ -213,7 +214,7 @@ describe('createRunBranch', () => {
     const error = await createRunBranch({ db, github: counting, logger }, { runId: run.id }).catch(
       (e: unknown) => e,
     );
-    expect(error).toBeInstanceOf(RunBranchError);
+    expect(error).toBeInstanceOf(RunOperationError);
     expect(error).toMatchObject({ problem: 'policy_violation' });
     expect((error as Error).message).toContain('is the default branch');
     expect(githubCalls).toBe(0);
