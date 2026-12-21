@@ -115,11 +115,11 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
 - **Deviation from the roadmap:** the roadmap says `<run-short-id>`. Run ids are UUIDv7, and their first 12 hex digits are a millisecond timestamp, so a prefix would be shared by every run started within a few hours. The suffix is taken from the random end of the id instead. It's 6 hex digits, then 10, 15, and finally the whole id, which can't collide.
 - **Retries and collisions:**
   - A name held by another run fails the unique index, so the next, longer name is tried.
-  - A branch already on GitHub at the run's base commit was made by an earlier attempt of this run (it's the only thing that can exist before the operation finishes). At any other commit, it belongs to someone else, so the run moves to the next name.
+  - A branch already on GitHub at the run's base commit is adopted: normally an earlier attempt of this run made it. At any other commit, it belongs to someone else, so the run moves to the next name.
   - A retry keeps the base commit chosen the first time, even if the default branch moved since.
   - The audit check and insert run in one transaction that locks the run row, so three attempts at once write one event.
 - **Verified live:** a test run for demo issue #1 created [`agent/task-1-2e212f`](https://github.com/cesarfranc0/adp-demo-repo/tree/agent/task-1-2e212f) at `main`'s head, with one audit event. Calling again got GitHub's 422 "already exists", recognized the branch as its own and returned `created: false`. The test run was then marked abandoned. The branch stays as evidence.
-- **Tests added:** 41 unit tests for the names and the policy (`main`, `master`, the default branch, no `agent/` prefix, `agent/../main`, `refs/heads/…`, `.lock`, newline, NUL, uppercase, leading zero, wrong suffix lengths) and 9 integration tests (creation and audit, a second call, a retry after the default branch moved, a lost GitHub response, a name held by another run, a stranger's branch on GitHub, three calls at once, a policy refusal before any GitHub call, unknown and finished runs). The policy has 100% branch coverage (measured once with `@vitest/coverage-v8`, not added to the project).
+- **Tests added:** 41 unit tests for the names and the policy (`main`, `master`, the default branch, no `agent/` prefix, `agent/../main`, `refs/heads/…`, `.lock`, newline, NUL, uppercase, leading zero, wrong suffix lengths) and 10 integration tests (creation and audit, a second call, a second call after commits moved the branch, a retry after the default branch moved, a lost GitHub response, a name held by another run, a stranger's branch on GitHub, three calls at once, a policy refusal before any GitHub call, unknown and finished runs). The policy has 100% branch coverage (measured once with `@vitest/coverage-v8`, not added to the project).
 - **Proven by breaking:**
   - Treating every existing branch as a stranger's failed 3 tests. Skipping the policy check, not retrying a unique violation, and removing migration 0005 each failed 1.
   - Removing the `$` anchor failed 4 policy tests. Taking the suffix from the start of the id failed 2. Removing the default-branch check failed 3.
@@ -127,8 +127,11 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
 - **Decisions:**
   - The policy lives in `core` and is checked before any GitHub call. GitHub branch protection on the demo repo's `main` stays the second layer.
   - The audit actor is the run's agent, and the target is the repository.
-  - A second call still asks GitHub (two requests) instead of trusting the audit event. That's simple and correct; it's cheap enough at one call per run.
-- **Learned:** a UUIDv7's beginning is a clock, not randomness. "Short id" has to mean the end.
+  - Once `branch.created` exists, the branch is settled, and a later call returns it without calling GitHub (see the CodeRabbit review).
+- **CodeRabbit review:** 2 findings.
+  - **Fixed (major):** after the branch was created and the agent committed, a retry saw the branch at a different commit, took it for a stranger's, and moved the run to a new branch. The audit event still named the old one. Now a recorded `branch.created` means the branch is settled, and the call returns it without touching GitHub. New integration test; removing the check makes it fail.
+  - **Wording fixed, behavior kept (minor):** a branch at our base commit doesn't _prove_ an earlier attempt made it; someone with write access could create that exact name at that commit first. Telling them apart would need a lease or marker shared between attempts. That's not worth it here: the name holds random digits of a run id that existed only moments before, the content is exactly what we'd have created, and anyone with write access could push to the branch later anyway, which F1.5's parent check reports as `BRANCH_MOVED`. The code comment and approach notes now say "adopted", not "proves".
+- **Learned:** a UUIDv7's beginning is a clock, not randomness. "Short id" has to mean the end. And an idempotent operation needs a durable "done" marker: re-deriving "done" from the outside world breaks once that world moves on.
 
 ## Next step
 

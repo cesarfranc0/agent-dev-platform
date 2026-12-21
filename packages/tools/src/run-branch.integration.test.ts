@@ -83,6 +83,30 @@ describe('createRunBranch', () => {
     expect(await branchAudits(run.id)).toHaveLength(1);
   });
 
+  it('keeps a finished run on its branch after commits moved the branch head', async () => {
+    const { github, run, mainSha } = await setup();
+    const first = await createRunBranch({ db, github, logger }, { runId: run.id });
+    // The agent commits; the branch head is no longer the base commit.
+    github.pushExternally(first.branchName, { 'fix.ts': 'export {}' });
+    const calls: string[] = [];
+    const watched: GitHubClient = Object.assign(Object.create(github) as GitHubClient, {
+      getBranchSha: (...a: Parameters<GitHubClient['getBranchSha']>) => (
+        calls.push('getBranchSha'),
+        github.getBranchSha(...a)
+      ),
+      createBranch: (...a: Parameters<GitHubClient['createBranch']>) => (
+        calls.push('createBranch'),
+        github.createBranch(...a)
+      ),
+    });
+
+    const again = await createRunBranch({ db, github: watched, logger }, { runId: run.id });
+    expect(again).toEqual({ branchName: first.branchName, baseSha: mainSha, created: false });
+    expect((await runRow(run.id)).branchName).toBe(first.branchName);
+    expect(calls).toEqual([]);
+    expect(await branchAudits(run.id)).toHaveLength(1);
+  });
+
   it('keeps the original base commit on retry, even if the default branch moved', async () => {
     const { github, run, mainSha } = await setup();
     const flaky: GitHubClient = Object.assign(Object.create(github) as GitHubClient, {

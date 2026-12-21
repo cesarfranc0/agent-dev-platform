@@ -57,6 +57,11 @@ export async function createRunBranch(
     const violation = agentBranchViolation(name, repository.defaultBranch);
     if (violation) throw new RunBranchError('policy_violation', `Branch '${name}' ${violation}.`);
   }
+  // Already finished (branch.created recorded): the branch is settled, even if
+  // commits have moved its head since. Never touch GitHub or the reservation again.
+  if (run.branchName && run.baseSha && (await branchRecorded(db, run.id))) {
+    return { branchName: run.branchName, baseSha: run.baseSha, created: false };
+  }
   const repo: RepoRef = { owner: repository.owner, name: repository.name };
 
   // 1. Reserve a name (and the commit to branch from) unless an earlier attempt did.
@@ -77,8 +82,13 @@ export async function createRunBranch(
     } catch (error) {
       if (!isGitHubError(error, 'conflict')) throw error;
     }
-    // It exists. At our base commit, an earlier attempt of this run made it.
-    // (No commit can land on it before this operation finishes.)
+    // It exists. At our base commit, we adopt it: normally an earlier attempt
+    // of this run made it (no commit lands on it before this operation
+    // finishes). That's not proof: someone with write access could have created
+    // this exact name at this exact commit first. We accept that, because the
+    // name holds 24+ random bits of a run id that didn't exist moments ago, the
+    // content is exactly what we'd have created, and anyone with write access
+    // could push to the branch later anyway, which F1.5's parent check catches.
     const existingSha = await github.getBranchSha(repo, branchName);
     if (existingSha === baseSha) break;
     logger.warn({ runId: run.id, branchName }, 'branch name taken on GitHub; trying the next one');
@@ -94,11 +104,7 @@ export async function createRunBranch(
       .from(agentRuns)
       .where(eq(agentRuns.id, run.id))
       .for('update');
-    const [already] = await tx
-      .select({ id: auditEvents.id })
-      .from(auditEvents)
-      .where(and(eq(auditEvents.runId, run.id), eq(auditEvents.action, 'branch.created')));
-    if (already) return false;
+    if (await branchRecorded(tx, run.id)) return false;
     await tx.insert(auditEvents).values({
       actorType: 'agent',
       actorId: run.agentId,
@@ -117,6 +123,17 @@ export async function createRunBranch(
 }
 
 type Run = typeof agentRuns.$inferSelect;
+type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** True once the run's branch.created event exists: the branch is then settled. */
+async function branchRecorded(db: Database | Tx, runId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: auditEvents.id })
+    .from(auditEvents)
+    .where(and(eq(auditEvents.runId, runId), eq(auditEvents.action, 'branch.created')))
+    .limit(1);
+  return row !== undefined;
+}
 
 async function loadRun(db: Database, runId: string) {
   const [row] = await db
