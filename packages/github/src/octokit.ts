@@ -245,6 +245,16 @@ export function createOctokitGitHub(options: OctokitGitHubOptions): GitHubClient
       await octokit.rest.git.createRef({ ...params(repo), ref: `refs/heads/${branch}`, sha });
     },
 
+    async getCommit(repo, sha) {
+      const { data } = await octokit.rest.git.getCommit({ ...params(repo), commit_sha: sha });
+      return {
+        sha: data.sha,
+        treeSha: data.tree.sha,
+        parentShas: data.parents.map((p) => p.sha),
+        message: data.message,
+      };
+    },
+
     // Git Data API: read the branch, build a tree on top of the parent's tree,
     // create the commit, then move the branch without force. Nothing becomes
     // visible on the branch unless the final, fast-forward-only update succeeds.

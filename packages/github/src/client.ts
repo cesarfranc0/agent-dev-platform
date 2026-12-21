@@ -53,6 +53,9 @@ export type NewCommit = {
 
 export type Commit = { sha: string; treeSha: string };
 
+/** A commit as stored on GitHub. Used to recognize a commit an earlier attempt made. */
+export type CommitInfo = { sha: string; treeSha: string; parentShas: string[]; message: string };
+
 export type NewPullRequest = {
   head: string;
   base: string;
@@ -81,6 +84,8 @@ export interface GitHubClient {
   getBranchSha(repo: RepoRef, branch: string): Promise<string>;
   /** Throws 'conflict' if the branch already exists. */
   createBranch(repo: RepoRef, branch: string, sha: string): Promise<void>;
+  /** A commit by sha; 'not_found' if it doesn't exist. */
+  getCommit(repo: RepoRef, sha: string): Promise<CommitInfo>;
   /**
    * Creates one commit on `branch` and moves the branch to it, only if the
    * branch still points at `parentSha` (otherwise 'branch_moved'). Never forces.

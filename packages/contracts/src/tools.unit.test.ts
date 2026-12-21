@@ -28,6 +28,19 @@ describe('tool input schemas', () => {
     ).toBe(true);
   });
 
+  it.each(['attempt 1x', 'attempt-1\nPlatform-Run: x', 'attempt/1/x', 'clé-unique-1'])(
+    'reject idempotency key %j (keys end up in commit trailers)',
+    (key) => {
+      expect(startRun.input.safeParse({ task_id: 't1', idempotency_key: key }).success).toBe(false);
+    },
+  );
+
+  it('accept a UUID or a namespaced key', () => {
+    for (const key of ['2f1c9a0e-8b3d-4c56-9e7f-0123456789ab', 'commit:fix-login.v2_1']) {
+      expect(startRun.input.safeParse({ task_id: 't1', idempotency_key: key }).success).toBe(true);
+    }
+  });
+
   describe('submit_plan reproduction evidence', () => {
     const base = {
       run_id: 'run_1',

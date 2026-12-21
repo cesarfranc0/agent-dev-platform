@@ -7,3 +7,5 @@ export {
   BRANCH_SUFFIX_LENGTHS,
   isAgentWritableBranch,
 } from './branch-policy.ts';
+export { COMMIT_LIMITS, commitPolicyViolations, WHOLE_COMMIT } from './commit-policy.ts';
+export type { ChangedFile, CommitRule, CommitViolation } from './commit-policy.ts';

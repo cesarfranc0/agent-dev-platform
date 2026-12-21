@@ -350,20 +350,26 @@ export const verificationRuns = pgTable(
 );
 
 // ── GitHub artifacts (references only: GitHub is the source of truth) ───────
-export const commits = pgTable('commits', {
-  id: prefixedId('commit'),
-  runId: text('run_id')
-    .notNull()
-    .references(() => agentRuns.id),
-  sha: text('sha').notNull().unique(),
-  parentSha: text('parent_sha').notNull(),
-  branch: text('branch').notNull(),
-  message: text('message').notNull(),
-  filesChanged: text('files_changed').array().notNull(),
-  /** Must equal the verified workspace tree hash (checked when committing). */
-  treeHash: text('tree_hash').notNull(),
-  createdAt: createdAt(),
-});
+export const commits = pgTable(
+  'commits',
+  {
+    id: prefixedId('commit'),
+    runId: text('run_id')
+      .notNull()
+      .references(() => agentRuns.id),
+    sha: text('sha').notNull().unique(),
+    parentSha: text('parent_sha').notNull(),
+    branch: text('branch').notNull(),
+    message: text('message').notNull(),
+    filesChanged: text('files_changed').array().notNull(),
+    /** Must equal the verified workspace tree hash (checked when committing). */
+    treeHash: text('tree_hash').notNull(),
+    /** The caller's key: a retry with the same key returns this commit instead of making another. */
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique('commits_run_idempotency_key_unique').on(t.runId, t.idempotencyKey)],
+);
 
 export const PULL_REQUEST_STATES = ['open', 'closed', 'merged'] as const;
 

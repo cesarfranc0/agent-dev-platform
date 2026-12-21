@@ -157,7 +157,7 @@ Claim a task and start working on it. Creates an isolated sandbox with the repos
 | Name | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `task_id` | string | yes |  |  |
-| `idempotency_key` | string | yes |  | Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action. |
+| `idempotency_key` | string | yes |  | Any unique string you choose (letters, digits, ".", "_", ":", "-"). Retrying with the same key returns the original result instead of repeating the action. |
 
 **Returns**
 
@@ -471,7 +471,7 @@ Commit all workspace changes to the run's branch on GitHub. The platform reads t
 | --- | --- | --- | --- | --- |
 | `run_id` | string | yes |  | The run returned by start_run. It fixes the repository, sandbox and branch. |
 | `message` | string | yes |  |  |
-| `idempotency_key` | string | yes |  | Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action. |
+| `idempotency_key` | string | yes |  | Any unique string you choose (letters, digits, ".", "_", ":", "-"). Retrying with the same key returns the original result instead of repeating the action. |
 
 **Returns**
 
@@ -503,7 +503,7 @@ Open a pull request from the run's branch to the default branch. The platform ap
 | `run_id` | string | yes |  | The run returned by start_run. It fixes the repository, sandbox and branch. |
 | `title` | string | yes |  |  |
 | `body` | string | yes |  |  |
-| `idempotency_key` | string | yes |  | Any unique string you choose. Retrying with the same key returns the original result instead of repeating the action. |
+| `idempotency_key` | string | yes |  | Any unique string you choose (letters, digits, ".", "_", ":", "-"). Retrying with the same key returns the original result instead of repeating the action. |
 
 **Returns**
 

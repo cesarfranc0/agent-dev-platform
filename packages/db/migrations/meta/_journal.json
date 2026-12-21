@@ -43,6 +43,13 @@
       "when": 1797807503043,
       "tag": "0005_agent_run_branch_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797831527339,
+      "tag": "0006_commit_idempotency_key",
+      "breakpoints": true
     }
   ]
 }
