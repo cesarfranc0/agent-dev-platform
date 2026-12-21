@@ -123,22 +123,22 @@
     <p class="lede">A platform on top of GitHub that lets one AI coding agent take a GitHub issue all the way to a verified pull request, using a small set of typed, permission-checked tools. Agent code only ever runs in throwaway sandboxes, every action is recorded, and a human always merges.</p>
     <div class="meta">
       <span class="chip wip">Phase 1 in progress</span>
-      <span>Last updated 2026-12-20</span>
-      <span>main @ <a href="https://github.com/cesarfranc0/agent-dev-platform/commit/339f7a9">339f7a9</a> + PR #13</span>
+      <span>Last updated 2026-12-21</span>
+      <span>main @ <a href="https://github.com/cesarfranc0/agent-dev-platform/commit/d80505b">d80505b</a> + F1.4 PR</span>
     </div>
   </header>
 
   <section class="now" aria-label="Where the project is right now">
     <span class="eyebrow">Right now</span>
     <div class="now-grid">
-      <div><span class="muted">In review</span><strong>F1.3b task and issue tools (PR #13)</strong></div>
+      <div><span class="muted">In review</span><strong>F1.4 agent branches</strong></div>
       <div><span class="muted">Phase 0</span><strong>Complete</strong></div>
-      <div><span class="muted">Next up</span><strong>F1.4 branch creation</strong></div>
+      <div><span class="muted">Next up</span><strong>F1.5 commits and pull requests</strong></div>
       <div><span class="muted">Target</span><strong>M3 portfolio cut</strong></div>
     </div>
     <div style="display:grid;gap:6px">
-      <div class="meta" style="justify-content:space-between"><span>Progress toward M1 (first PR opened by a scripted agent)</span><span>8 of 24 features</span></div>
-      <div class="bar" role="img" aria-label="8 of 24 M1 features done"><i style="width:33.3%"></i></div>
+      <div class="meta" style="justify-content:space-between"><span>Progress toward M1 (first PR opened by a scripted agent)</span><span>9 of 24 features</span></div>
+      <div class="bar" role="img" aria-label="9 of 24 M1 features done"><i style="width:37.5%"></i></div>
     </div>
   </section>
 
@@ -252,12 +252,12 @@ flowchart TB
         <thead><tr><th>Piece</th><th>What it does</th></tr></thead>
         <tbody>
           <tr><td><code>@adp/contracts</code></td><td>Every agent-facing shape defined once in Zod: 16 tools, 41 error codes. JSON Schema and agent docs are generated from it, and CI fails if they go stale.</td></tr>
-          <tr><td><code>@adp/db</code></td><td>PostgreSQL 18 schema with 14 tables and 3 migrations. Each test file gets its own database. CI fails if the schema and migrations drift.</td></tr>
+          <tr><td><code>@adp/db</code></td><td>PostgreSQL 18 schema with 14 tables and 6 migrations. Each test file gets its own database. CI fails if the schema and migrations drift.</td></tr>
           <tr><td><code>apps/server</code></td><td>The operator command line. <code>repo add</code> registers a repository and its approved commands; <code>tasks sync</code> turns its open issues into tasks with fixed snapshots, tracking edits, closes and reopens. Both are safe to run twice at once and leave an audit trail. The demo repo's 4 issues are 4 tasks.</td></tr>
-          <tr><td><code>@adp/tools</code></td><td>The first three agent tools: list tasks, get a task (with the tools allowed next in its run), and get the issue behind it. Issue text comes only from the stored snapshot and is labeled untrusted; a repository the agent can't read looks exactly like one that doesn't exist. Agents reach them in Phase 3.</td></tr>
+          <tr><td><code>@adp/tools</code></td><td>The first three agent tools: list tasks, get a task (with the tools allowed next in its run), and get the issue behind it. Issue text comes only from the stored snapshot and is labeled untrusted; a repository the agent can't read looks exactly like one that doesn't exist. Also the internal branch operation: it names and creates a run's branch on GitHub and survives retries, collisions and crashes. Agents reach these in Phase 3.</td></tr>
           <tr><td><code>@adp/github</code></td><td>One interface for every GitHub call, with a real client and an in-memory fake. Both pass the same behavior suite; the real one runs it nightly against a <a href="https://github.com/cesarfranc0/adp-github-suite">throwaway repo</a>. Every call is logged without secrets, and only reads are retried.</td></tr>
           <tr><td><code>@adp/evals</code></td><td>4 eval cases (3 bugs, 1 "should refuse" control) with hidden answer-key tests, each proven valid inside Docker.</td></tr>
-          <tr><td><code>@adp/core</code></td><td>Structured JSON logger that redacts tokens, passwords and keys.</td></tr>
+          <tr><td><code>@adp/core</code></td><td>Pure rules shared by everything else: task status changes, the agent branch policy (only <code>agent/task-&lt;issue&gt;-&lt;suffix&gt;</code>, never the default branch), and a JSON logger that redacts secrets.</td></tr>
           <tr><td><a href="https://github.com/cesarfranc0/adp-demo-repo">adp-demo-repo</a></td><td>Public demo service with seeded bugs, GitHub issues #1–#4, its own CI and branch protection.</td></tr>
         </tbody>
       </table>
@@ -266,9 +266,9 @@ flowchart TB
       <table>
         <thead><tr><th>Test suite</th><th>Count</th><th>What it covers</th></tr></thead>
         <tbody>
-          <tr><td>Unit</td><td class="num">309</td><td>Logic, package boundaries, docs consistency</td></tr>
+          <tr><td>Unit</td><td class="num">350</td><td>Logic, package boundaries, docs consistency</td></tr>
           <tr><td>Contract</td><td class="num">167</td><td>Tool and error schemas stay stable, issue text is labeled untrusted, and the fake GitHub behaves like the real one</td></tr>
-          <tr><td>Integration</td><td class="num">51</td><td>Database rules, repository registration, issue sync and task tools against a real Postgres</td></tr>
+          <tr><td>Integration</td><td class="num">60</td><td>Database rules, repository registration, issue sync, task tools and branch creation against a real Postgres and the fake GitHub</td></tr>
           <tr><td>Live (nightly)</td><td class="num">16</td><td>The real GitHub client against github.com</td></tr>
           <tr><td>Eval cases</td><td class="num">4 / 4</td><td>Answer keys fail on the bug and pass on the fix</td></tr>
         </tbody>
@@ -293,7 +293,8 @@ flowchart TB
     <span class="eyebrow">Updates</span>
     <h2>What changed, push by push</h2>
     <ul class="log">
-      <li class="pending"><span class="when">2026-12-20 · PR #13 · in review</span><strong>F1.3b Task and issue tools</strong><span class="muted">The first agent tools: list tasks, get a task, get its issue. Issue text comes from the snapshot and is labeled untrusted. Caught an ORM query that silently compared a record with itself.</span></li>
+      <li class="pending"><span class="when">2026-12-21 · in review</span><strong>F1.4 Agent branches</strong><span class="muted">The platform names and creates every branch an agent works on; a strict pattern refuses <code>main</code> and every trick around it. Retries never create a second branch. Found that the start of a UUIDv7 is a clock, so the short name uses its random end. The first <a href="https://github.com/cesarfranc0/adp-demo-repo/tree/agent/task-1-2e212f">agent branch</a> exists on the demo repo.</span></li>
+      <li><span class="when">2026-12-20 · PR #13</span><strong>F1.3b Task and issue tools</strong><span class="muted">The first agent tools: list tasks, get a task, get its issue. Issue text comes from the snapshot and is labeled untrusted. Caught an ORM query that silently compared a record with itself.</span></li>
       <li><span class="when">2026-12-18 · PR #12</span><strong>F1.3a Issues become tasks</strong><span class="muted">Open issues become tasks with a fixed, hashed snapshot of their text; edits, closes and reopens are tracked, and a task an agent is working on is never changed. Found a concurrency test that wasn't really concurrent.</span></li>
       <li><span class="when">2026-12-18 · PR #11</span><strong>F1.2 Repository registration</strong><span class="muted">An operator command registers a GitHub repository and the exact commands allowed to run in its sandbox. Shell strings and unknown programs are refused. CodeRabbit review: 4 findings, all fixed.</span></li>
       <li><span class="when">2026-12-17 · PR #10</span><strong>F1.1b Real GitHub client</strong><span class="muted">Octokit client with error mapping, read-only retries and secret-free logging; passes the behavior suite against real GitHub. Found and fixed a check that GitHub's few-second lag made meaningless. First CodeRabbit review: 4 of 5 findings fixed, 1 deferred to F3.6.</span></li>

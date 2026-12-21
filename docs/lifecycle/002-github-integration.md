@@ -105,6 +105,31 @@ GitHub is the source of truth for code, issues, branches and pull requests. Phas
   - New tests: 7 unit tests for command-line usage errors and 2 integration tests (case-insensitive names, explicit null).
 - **Learned:** a fake can be wrong in ways the behavior suite never looks at. The id rule never mattered until a caller stored ids.
 
+### 2026-12-21 — F1.4 Branch creation as an internal operation
+
+- **Implemented:**
+  - `core`: `agentBranchCandidates(issue, runId)` gives `agent/task-<issue>-<suffix>` names, and `agentBranchViolation` / `isAgentWritableBranch(branch, defaultBranch)` is the policy. Only that exact, anchored shape passes, and never the default branch.
+  - `@adp/tools`: `createRunBranch({db, github, logger}, {runId})`, the operation `start_run` will call in F3.3. It's not an agent tool, so an agent never names a branch. Three retryable steps: reserve the name and base commit on the run, create the branch on GitHub, then write `branch.created` once.
+  - Migration 0005: a unique index on `agent_runs.branch_name`.
+  - The `start_run` contract now says what `branch_name` looks like (`agent/task-<issue>-<suffix>`), and the generated agent docs show it.
+- **Deviation from the roadmap:** the roadmap says `<run-short-id>`. Run ids are UUIDv7, and their first 12 hex digits are a millisecond timestamp, so a prefix would be shared by every run started within a few hours. The suffix is taken from the random end of the id instead. It's 6 hex digits, then 10, 15, and finally the whole id, which can't collide.
+- **Retries and collisions:**
+  - A name held by another run fails the unique index, so the next, longer name is tried.
+  - A branch already on GitHub at the run's base commit was made by an earlier attempt of this run (it's the only thing that can exist before the operation finishes). At any other commit, it belongs to someone else, so the run moves to the next name.
+  - A retry keeps the base commit chosen the first time, even if the default branch moved since.
+  - The audit check and insert run in one transaction that locks the run row, so three attempts at once write one event.
+- **Verified live:** a test run for demo issue #1 created [`agent/task-1-2e212f`](https://github.com/cesarfranc0/adp-demo-repo/tree/agent/task-1-2e212f) at `main`'s head, with one audit event. Calling again got GitHub's 422 "already exists", recognized the branch as its own and returned `created: false`. The test run was then marked abandoned. The branch stays as evidence.
+- **Tests added:** 41 unit tests for the names and the policy (`main`, `master`, the default branch, no `agent/` prefix, `agent/../main`, `refs/heads/…`, `.lock`, newline, NUL, uppercase, leading zero, wrong suffix lengths) and 9 integration tests (creation and audit, a second call, a retry after the default branch moved, a lost GitHub response, a name held by another run, a stranger's branch on GitHub, three calls at once, a policy refusal before any GitHub call, unknown and finished runs). The policy has 100% branch coverage (measured once with `@vitest/coverage-v8`, not added to the project).
+- **Proven by breaking:**
+  - Treating every existing branch as a stranger's failed 3 tests. Skipping the policy check, not retrying a unique violation, and removing migration 0005 each failed 1.
+  - Removing the `$` anchor failed 4 policy tests. Taking the suffix from the start of the id failed 2. Removing the default-branch check failed 3.
+  - Removing the row lock was **not** caught at first: the three "simultaneous" calls never reached the audit step together. As in F1.3, the test now opens every connection first and holds each attempt's last GitHub call until all three have made theirs. Without the lock it now fails 5 out of 5 runs.
+- **Decisions:**
+  - The policy lives in `core` and is checked before any GitHub call. GitHub branch protection on the demo repo's `main` stays the second layer.
+  - The audit actor is the run's agent, and the target is the repository.
+  - A second call still asks GitHub (two requests) instead of trusting the audit event. That's simple and correct; it's cheap enough at one call per run.
+- **Learned:** a UUIDv7's beginning is a clock, not randomness. "Short id" has to mean the end.
+
 ## Next step
 
-F1.3 (issue ingestion) is recorded in its own file, [003-task-model.md](003-task-model.md), as the roadmap says. This file continues with F1.4 (branch creation) and F1.5 (commits and pull requests).
+F1.3 (issue ingestion) is recorded in its own file, [003-task-model.md](003-task-model.md), as the roadmap says. Next here: F1.5, commits and pull requests through the GitHub API, with idempotency records and the commit policy (only `agent/*` branches, file limits, no `.github/workflows/*`).

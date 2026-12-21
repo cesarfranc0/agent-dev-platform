@@ -188,6 +188,8 @@ export const agentRuns = pgTable(
     uniqueIndex('agent_runs_one_active_per_task')
       .on(t.taskId)
       .where(sql`${t.state} in (${sqlList(ACTIVE_RUN_STATES)})`),
+    // A branch name belongs to one run, so two runs never share (and push to) a branch.
+    uniqueIndex('agent_runs_branch_name_unique').on(t.branchName),
   ],
 );
 

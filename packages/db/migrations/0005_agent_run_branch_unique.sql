@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "agent_runs_branch_name_unique" ON "agent_runs" USING btree ("branch_name");
