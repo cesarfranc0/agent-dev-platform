@@ -64,7 +64,7 @@ erDiagram
     text task_id FK "one active run per task"
     text agent_id FK
     text state
-    text branch_name
+    text branch_name "unique"
   }
   run_plans {
     text id PK "plan_…"
@@ -136,6 +136,7 @@ These rules also get checked in application code, where they produce friendly er
 | One registration per GitHub repository               | `UNIQUE (github_repo_id)`, plus a unique index on `lower(owner), lower(name)` (migration 0003) | Registering twice is a no-op; a recreated repository can't reuse a registered name, even with different capitalization. |
 | One task per GitHub issue                            | `UNIQUE (repository_id, issue_number)`                                                         | Syncing issues twice never duplicates work.                                                                             |
 | At most one active run per task                      | Partial unique index on `agent_runs(task_id)` for active states                                | Two agents never work on the same task at once.                                                                         |
+| A branch belongs to one run                          | Unique index on `agent_runs(branch_name)` (migration 0005)                                     | Two runs never push to the same branch; a name collision moves the second run to a longer name.                         |
 | At most one live sandbox per run                     | Partial unique index on `sandbox_sessions(run_id)` for `creating` and `ready`                  | A leaked or duplicate container is caught at insert time.                                                               |
 | One successful call per idempotency key              | Partial unique index on `tool_calls` where `status = 'ok'`                                     | A retried `create_commit` can't record two commits. Failed calls may be retried with the same key.                      |
 | An error always has a code, and a success never does | `CHECK ((status = 'error') = (error_code IS NOT NULL))`                                        | Evals can count failures by code without guessing.                                                                      |
